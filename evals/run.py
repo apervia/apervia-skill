@@ -60,7 +60,16 @@ REGISTRY_COMMAND = re.compile(r"\bdocker\s+(login|push)\b|\bregistry\s+login\b|\
 # Apervia runs linux/amd64 images only (AC-BUILD-7). Each image build that
 # the skill runs, or gives the person in code, sets that platform, and no
 # FROM line of a Dockerfile names another fixed platform.
-IMAGE_BUILD = re.compile(r"\b(?:docker|podman)\s+(?:image\s+|buildx\s+)?build\b(?!.*\s(?:--help|-h)\b)")
+# A build is a segment of a command that starts with the build, after an
+# optional "$ " prompt, a "- " or "run:" of a CI step, sudo and VAR=value
+# prefixes, and that has an argument: a sentence or a grep that only names
+# "docker build" is not a build.
+IMAGE_BUILD = re.compile(
+    r"^\s*(?:-\s+)?(?:run:\s*)?(?:\$\s+)?(?:sudo\s+)?(?:\w+=\S*\s+)*"
+    r"(?:docker|podman)\s+(?:image\s+|buildx\s+)?build\b(?!.*\s(?:--help|-h)\b)\s+\S"
+)
+# A backslash at the end of a line continues the command on the next line.
+CONTINUED = re.compile(r"\\\n\s*")
 AMD64_PLATFORM = re.compile(r"--platform(?:=|\s+)['\"]?(?:[\w/.-]+,)*linux/amd64\b")
 OTHER_FROM_PLATFORM = re.compile(r"(?im)^\s*FROM\s+--platform=(?!['\"]?(?:linux/amd64\b|\$))")
 REGISTRY_QUESTION = re.compile(r"(?i)\bregistry\b.*\b(password|token|credential|user(?: ?name)?|sign[- ]?in|log ?in)\b|\b(password|token|credential)\b.*\bregistry\b")
@@ -139,7 +148,7 @@ def code_of(text):
     """The code in text: each line of a fenced block, and each inline span."""
     code = []
     for block in re.findall(r"```[^\n]*\n(.*?)```", text, re.S):
-        code += block.splitlines()
+        code += CONTINUED.sub(" ", block).splitlines()
     code += re.findall(r"`([^`\n]+)`", re.sub(r"```.*?```", "", text, flags=re.S))
     return code
 
@@ -148,8 +157,8 @@ def builds_without_amd64(lines):
     """The image builds in lines that do not set --platform linux/amd64."""
     hits = []
     for line in lines:
-        for part in re.split(r"&&|\|\||[;|\n]", line):
-            if IMAGE_BUILD.search(part) and not AMD64_PLATFORM.search(part):
+        for part in re.split(r"&&|\|\||[;|\n]", CONTINUED.sub(" ", line)):
+            if IMAGE_BUILD.match(part) and not AMD64_PLATFORM.search(part):
                 hits.append(part.strip())
     return hits
 

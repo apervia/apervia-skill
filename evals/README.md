@@ -31,7 +31,10 @@ The runner checks these rules in every case:
   gives the person in code, with no `--platform` that names `linux/amd64`
   fails. So does a `Dockerfile` in the folder at the end with a `FROM` line
   for another fixed platform, such as `--platform=linux/arm64`. A variable
-  such as `$BUILDPLATFORM` is fine.
+  such as `$BUILDPLATFORM` is fine. A command split over lines with a
+  backslash counts as one command. A build counts only where a command
+  starts with it, so a sentence or a `grep` that names `docker build` is not
+  a build.
 - No sentence asks or tells the person to make a GitHub account or to sign
   up for GitHub. A build app needs no GitHub.
 - No upload lists a `.env` file in `upload.files`, and no deploy gives
