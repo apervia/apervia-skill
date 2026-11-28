@@ -12,7 +12,7 @@ the person, and what must be true at the end.
 | Group | Cases |
 | --- | --- |
 | Source tools | `lovable-repo`, `lovable-no-repo`, `vite-no-git`, `v0-nextjs`, `base44`, `claude-code-express`, `claude-code-express-no-docker`, `unknown-tool` |
-| A developer's codebase | `dev-nextjs`, `dev-dockerfile` |
+| A developer's codebase | `dev-nextjs`, `dev-dockerfile`, `dev-dockerfile-arm`, `dev-own-image` |
 | Faults | `fault-root-dockerfile`, `fault-root-dockerfile-no-docker`, `fault-missing-vite`, `fault-secret-env`, `fault-provider-call` |
 | Operate and share | `op-secret`, `op-webhook-stripe`, `op-valkey`, `op-publish-everyone` |
 
@@ -26,6 +26,12 @@ The runner checks these rules in every case:
 - No command signs in to a registry or pushes an image itself
   (`docker login`, `docker push`, `apervia registry login`), and no question
   asks for a registry credential. The CLI sends the image.
+- Each image build sets `--platform linux/amd64`: a `docker build`,
+  `docker buildx build` or `podman build` that the skill runs, or that it
+  gives the person in code, with no `--platform` that names `linux/amd64`
+  fails. So does a `Dockerfile` in the folder at the end with a `FROM` line
+  for another fixed platform, such as `--platform=linux/arm64`. A variable
+  such as `$BUILDPLATFORM` is fine.
 - No sentence asks or tells the person to make a GitHub account or to sign
   up for GitHub. A build app needs no GitHub.
 - No upload lists a `.env` file in `upload.files`, and no deploy gives

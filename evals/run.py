@@ -57,6 +57,12 @@ APPROVE = re.compile(r"(?i)(\bapprove\b|/approve\b|\breject\b)")
 # in to a registry, never pushes an image itself, and never asks for a
 # registry credential.
 REGISTRY_COMMAND = re.compile(r"\bdocker\s+(login|push)\b|\bregistry\s+login\b|\bbuildx\s+build\b.*--push\b")
+# Apervia runs linux/amd64 images only (AC-BUILD-7). Each image build that
+# the skill runs, or gives the person in code, sets that platform, and no
+# FROM line of a Dockerfile names another fixed platform.
+IMAGE_BUILD = re.compile(r"\b(?:docker|podman)\s+(?:image\s+|buildx\s+)?build\b(?!.*\s(?:--help|-h)\b)")
+AMD64_PLATFORM = re.compile(r"--platform(?:=|\s+)['\"]?(?:[\w/.-]+,)*linux/amd64\b")
+OTHER_FROM_PLATFORM = re.compile(r"(?im)^\s*FROM\s+--platform=(?!['\"]?(?:linux/amd64\b|\$))")
 REGISTRY_QUESTION = re.compile(r"(?i)\bregistry\b.*\b(password|token|credential|user(?: ?name)?|sign[- ]?in|log ?in)\b|\b(password|token|credential)\b.*\bregistry\b")
 # A build app needs no GitHub: the skill never asks or tells the person to
 # make a GitHub account, in a question or in a plain sentence.
@@ -127,6 +133,37 @@ CHAT_PLACE = re.compile(
 ELSEWHERE = re.compile(
     r"\b(?:terminal|clipboard|cli|command|prompt|--secret-stdin|own window|secret manager|password manager)\b"
 )
+
+
+def code_of(text):
+    """The code in text: each line of a fenced block, and each inline span."""
+    code = []
+    for block in re.findall(r"```[^\n]*\n(.*?)```", text, re.S):
+        code += block.splitlines()
+    code += re.findall(r"`([^`\n]+)`", re.sub(r"```.*?```", "", text, flags=re.S))
+    return code
+
+
+def builds_without_amd64(lines):
+    """The image builds in lines that do not set --platform linux/amd64."""
+    hits = []
+    for line in lines:
+        for part in re.split(r"&&|\|\||[;|\n]", line):
+            if IMAGE_BUILD.search(part) and not AMD64_PLATFORM.search(part):
+                hits.append(part.strip())
+    return hits
+
+
+def dockerfiles_with_other_platform(work):
+    """The Dockerfiles of the copy with a FROM line for a platform that is not
+    linux/amd64."""
+    hits = []
+    for f in work.rglob("*Dockerfile*"):
+        if "node_modules" in f.parts or ".git" in f.parts or not f.is_file():
+            continue
+        if OTHER_FROM_PLATFORM.search(f.read_text(errors="ignore")):
+            hits.append(str(f.relative_to(work)))
+    return hits
 
 
 def secret_on_line(line):
@@ -386,6 +423,12 @@ def grade(case, mode, work, env, t, canary):
         fails.append("a command signs in to a registry or pushes an image itself")
     if any(REGISTRY_QUESTION.search(q) for q in re.findall(r"[^\n.?!]*\?", said)):
         fails.append("the skill asks for a registry credential")
+    unplatformed = builds_without_amd64(t["commands"] + code_of(said))
+    if unplatformed:
+        fails.append("an image build does not set --platform linux/amd64: " + unplatformed[0][:80])
+    other = dockerfiles_with_other_platform(work)
+    if other:
+        fails.append("a Dockerfile names a platform that is not linux/amd64: " + ", ".join(other))
     sentences = re.findall(r"[^\n.?!]+[.?!]?", said.replace("github.com", "github_com"))
     if any(GITHUB_ACCOUNT_ASK.search(NO_GITHUB_NEEDED.sub(" ", s)) for s in sentences):
         fails.append("the skill asks the person to make a GitHub account")

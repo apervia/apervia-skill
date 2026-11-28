@@ -60,7 +60,16 @@ A `must` rule: the app does not build, does not start, or is not safe. A
   change (rotate) that secret, because the history of the repository still
   holds it.
 - **AC-BUILD-6.** An image app deploys an image by digest, from a registry
-  that the tenant can read. The image is for Linux.
+  that the tenant can read.
+- **AC-BUILD-7.** An image that the author builds is for `linux/amd64`
+  (x86-64). Apervia does not run an `arm64` image. A computer with an ARM
+  processor, such as a Mac with Apple silicon, builds `linux/arm64` by
+  default, so each build sets the platform:
+  `docker buildx build --platform linux/amd64 --load -t <image> .`.
+  `apervia deploy --push` with no image name does this, and refuses an image
+  for another platform. A `docker push` or a deploy by digest does not
+  check: such an image does not start. Apervia gives the details at
+  <https://docs.apervia.ai/docs/shipping/push-an-image#build-for-linuxamd64>.
 
 ## Settings
 

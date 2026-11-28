@@ -3,6 +3,19 @@
 The versions of the `apervia` plugin. The version is in
 `plugins/apervia/.claude-plugin/plugin.json`.
 
+## 0.5.1
+
+- Build each app image for `linux/amd64`, with no guess (BIZ-549). The skill
+  says that Apervia runs `linux/amd64` images only (the new rule
+  AC-BUILD-7), sets `--platform linux/amd64` on each image that it builds
+  and on each build command that it gives a developer, removes a fixed
+  other platform from a `FROM` line, and links to the Apervia docs for the
+  details. A release that fails with `exec format error` points to an image
+  for the wrong platform.
+- Two new eval cases, `dev-dockerfile-arm` and `dev-own-image`, and a rule
+  for every case: each image build sets `--platform linux/amd64`, and no
+  `Dockerfile` names another fixed platform.
+
 ## 0.5.0
 
 - Webhooks (BIZ-567). The skill finds a route that Stripe, Mailgun, Slack or

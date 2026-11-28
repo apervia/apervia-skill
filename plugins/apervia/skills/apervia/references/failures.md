@@ -9,8 +9,8 @@ cause usually is.
 | The build failed | The build of the source failed | `apervia build logs` | See "Build" below |
 | `image-pull` | The platform cannot get the image | The image name and digest | Deploy again with `apervia deploy --push`. For an image that the developer published, check the digest; an administrator adds that registry in the console (AC-BUILD-6) |
 | `container-config` | The app cannot be created from its settings | `apervia release show` | A user that is a name, not a number (AC-SEC-1); a missing secret or setting that the release names |
-| `container-start` | The program in the image cannot start | `apervia release show` | The start command, or a file that the image does not have |
-| `crash-loop` | The app starts and stops again and again | `apervia logs --previous` | Read the last lines: a missing setting, a fixed port, a crash at start |
+| `container-start` | The program in the image cannot start | `apervia release show` | The start command, or a file that the image does not have. `exec format error` means an image that is not for `linux/amd64` (AC-BUILD-7) |
+| `crash-loop` | The app starts and stops again and again | `apervia logs --previous` | Read the last lines: a missing setting, a fixed port, a crash at start. `exec format error` means an image that is not for `linux/amd64` (AC-BUILD-7): deploy with `apervia deploy --push` and no image name |
 | `process-exit` | The program ended | `apervia logs --previous` | A web process must keep running |
 | `health-check` | The app runs but does not answer on its port | `apervia logs` | Listen on `PORT` and `0.0.0.0` (AC-PROC-1, AC-PROC-2); open the port only when ready (AC-LIFE-1) |
 | `timeout` | The app was not ready in time | `apervia logs` | A slow start (AC-LIFE-2); long work before the port opens |

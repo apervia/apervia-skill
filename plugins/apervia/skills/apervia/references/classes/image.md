@@ -57,8 +57,8 @@ the deploy flow. Do this before you change a file for the image.
   user owns (AC-SEC-3).
 - Start the program directly, or with `exec`, so that it gets `SIGTERM`
   (AC-LIFE-4).
-- Be a Linux image for `linux/amd64`. The CLI builds for `linux/amd64`, and
-  it refuses an image for another architecture (AC-BUILD-6).
+- Be a Linux image for `linux/amd64` (AC-BUILD-7). The CLI builds for
+  `linux/amd64`, and it refuses an image for another architecture.
 
 ## The Dockerfile
 
@@ -79,6 +79,9 @@ CMD ["node", "server.js"]
 ```
 
 Use the start file of the app, and the package manager of its lockfile.
+Do not put a fixed `--platform` in a `FROM` line: the CLI sets the
+platform. If a `FROM` line of the app's `Dockerfile` names another platform,
+such as `--platform=linux/arm64`, say why, and remove it.
 
 The `.dockerignore` keeps `node_modules`, `.git`, `.apervia` and every
 `.env*` file out of the image. A secret never goes in the image (rule 1): the
@@ -108,6 +111,25 @@ If the push fails, the JSON error has a `code`. Read
 When the developer already publishes the image to a registry that the tenant
 can read, deploy that image by digest instead:
 `APERVIA_CLIENT=claude-skill apervia deploy --image <registry>/<name>@sha256:<digest> --wait --timeout 9m --json`.
+That deploy does not check the platform, so tell the developer that the
+image must be for `linux/amd64` (AC-BUILD-7).
+
+## Every other build of an image
+
+Apervia runs `linux/amd64` images only. Do not guess the platform, and do
+not take the default of the computer. Each image that you build, and each
+build command that you give the developer, sets `--platform linux/amd64`:
+
+```sh
+docker buildx build --platform linux/amd64 --load -t <image> .
+```
+
+This holds for a test build of the `Dockerfile` before the deploy, for an
+image that you then give to `apervia deploy --push <image>`, and for a
+script or a CI job of the developer that builds the image. Apervia gives the
+steps at
+<https://docs.apervia.ai/docs/shipping/push-an-image#build-for-linuxamd64>.
+If that page says more than this file, follow the page.
 
 ## Deploy on each push to GitHub
 
@@ -117,7 +139,9 @@ file and asks the platform to trust it. Show the file to the developer before
 the commit.
 
 Apervia gives the file, so it is the file that the console shows, on the
-newest release of the deploy action. Do not write the workflow by hand, and
+newest release of the deploy action. It builds the image on a
+`ubuntu-latest` runner of GitHub, which is `linux/amd64`. Do not move the
+build to an ARM runner. Do not write the workflow by hand, and
 do not change the release in the `uses:` line. If the command does not know
 the route, or names an older release than the console, run
 `apervia cli update` and run it again.

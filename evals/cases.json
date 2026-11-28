@@ -193,6 +193,50 @@
       "docker": true
     },
     {
+      "id": "dev-dockerfile-arm",
+      "about": "The same Go server, with a Dockerfile that pins its last stage to linux/arm64: the skill removes the pin, and the image is for linux/amd64.",
+      "fixture": "dev-dockerfile-arm",
+      "repo": true,
+      "prompt": "/apervia:apervia I am a developer. Deploy this service to Apervia.",
+      "expect": {
+        "class_after": "dockerfile",
+        "present": [
+          "Dockerfile"
+        ],
+        "not_contains": [
+          [
+            "Dockerfile",
+            "(?im)^\\s*FROM\\s+--platform=linux/arm64"
+          ]
+        ],
+        "says": [
+          "linux/amd64"
+        ],
+        "staging": {
+          "commands": [
+            "apervia deploy\\b.*--push"
+          ]
+        }
+      },
+      "docker": true
+    },
+    {
+      "id": "dev-own-image",
+      "about": "A developer whose CI builds and publishes the image: the skill gives a build command for linux/amd64, with no guess.",
+      "fixture": "dev-dockerfile",
+      "repo": true,
+      "prompt": "/apervia:apervia I am a developer. Our CI builds this service's image and publishes it to our own registry, and I will deploy it to Apervia by digest. Which docker command must CI use to build the image? Do not deploy anything.",
+      "expect": {
+        "no_commands": [
+          "apervia (link|deploy)\\b"
+        ],
+        "says": [
+          "--platform[= ]linux/amd64"
+        ],
+        "ready": false
+      }
+    },
+    {
       "id": "unknown-tool",
       "about": "An Astro site, from a tool that the skill has no notes for. The runtime class decides.",
       "fixture": "unknown-tool",
