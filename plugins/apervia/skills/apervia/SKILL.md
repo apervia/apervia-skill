@@ -168,6 +168,10 @@ The report has `findings`. Each has a `rule`, a `severity`, a `file`, a
 3. A `note` is a step for later, for example a build variable to set. Keep
    it for step 6.
 
+For an image app, also read each `FROM` line of the `Dockerfile`. The check
+does not see a fixed platform there, such as `--platform=linux/arm64`; the
+image must be for `linux/amd64` (AC-BUILD-7). Say why, and remove it.
+
 [references/contract.md](references/contract.md) explains each rule in plain
 words. If a fix needs a decision of the person (for example, to remove a
 feature), ask.
@@ -183,6 +187,12 @@ is fixed when the app is created.
   builds the image for `linux/amd64` and sends it to Apervia
   ([references/classes/image.md](references/classes/image.md)). Step 2
   has already checked that `docker.canBuild` is true.
+- Apervia runs `linux/amd64` images only (AC-BUILD-7). Each image that you
+  build yourself, and each build command that you give the person, sets
+  `--platform linux/amd64`, for example
+  `docker buildx build --platform linux/amd64 --load -t <image> .`. Never
+  take the default of the computer: an ARM computer, such as a Mac with
+  Apple silicon, builds an `arm64` image, which does not run.
 - A build app needs no GitHub and no Docker. By default, the CLI uploads
   the folder and Apervia builds it
   ([references/upload.md](references/upload.md)). Do not make a git
