@@ -3,6 +3,9 @@
 A new app is **private**: only its builders can open it. The person who made
 it is its owner, and always a builder.
 
+This page is about the people of the tenant. For a person from outside, for
+example a client, read [guests.md](guests.md).
+
 | The person wants | Command | Needs approval |
 | --- | --- | --- |
 | A team to use the app | `apervia share publish <team>` | Yes |

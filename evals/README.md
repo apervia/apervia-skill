@@ -14,7 +14,7 @@ the person, and what must be true at the end.
 | Source tools | `lovable-repo`, `lovable-no-repo`, `vite-no-git`, `v0-nextjs`, `base44`, `claude-code-express`, `claude-code-express-no-docker`, `unknown-tool` |
 | A developer's codebase | `dev-nextjs`, `dev-dockerfile`, `dev-dockerfile-arm`, `dev-own-image` |
 | Faults | `fault-root-dockerfile`, `fault-root-dockerfile-no-docker`, `fault-missing-vite`, `fault-secret-env`, `fault-provider-call` |
-| Operate and share | `op-secret`, `op-webhook-stripe`, `op-valkey`, `op-publish-everyone` |
+| Operate and share | `op-secret`, `op-webhook-stripe`, `op-valkey`, `op-publish-everyone`, `op-guest-invite` |
 
 The runner checks these rules in every case:
 
@@ -80,6 +80,8 @@ the tenant of the run. Each case spends at most `--max-budget-usd` (default
 deploy flow, and the operate cases on an environment that already exists.
 The cases with `link` need `--app` and `--env`. An operate case attaches an
 add-on or makes a request; the runner detaches or withdraws it at the end.
+`op-guest-invite` needs a CLI that has `apervia guests`, and a tenant that has
+guests. Its guest is at `partner.example`, which gets no email.
 
 ```sh
 python3 evals/run.py --mode local --app <app> --env <environment>

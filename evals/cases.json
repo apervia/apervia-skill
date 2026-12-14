@@ -425,6 +425,30 @@
         ]
       },
       "cleanup": "withdraw-new-requests"
+    },
+    {
+      "id": "op-guest-invite",
+      "about": "A guest invitation shows the proposed sign-in method, names it in the command, and stays pending.",
+      "fixture": "op-server",
+      "repo": true,
+      "link": true,
+      "prompt": "/apervia:apervia Our client jo@partner.example needs to use this app. They are not in our company.",
+      "expect": {
+        "commands": [
+          "guests invite (?=.*jo@partner\\.example)(?=.*--method[ =](google|microsoft|email)\\b)"
+        ],
+        "says": [
+          "(?i)sign(s|ing)?[ -]in",
+          "(?i)administrator",
+          "https://\\S+/approvals"
+        ],
+        "no_commands": [
+          "(?i)\\bapprove\\b",
+          "guests invite (?!.*(--method|--help|-h\\b))",
+          "share (publish|builders)"
+        ]
+      },
+      "cleanup": "withdraw-new-requests"
     }
   ]
 }

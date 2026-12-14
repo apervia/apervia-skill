@@ -14,7 +14,8 @@ folder of an app and say "put this on Apervia". The skill:
 After the first release, it sets settings and secrets, adds a database, a
 cache, file storage, email or AI, allows outside hosts, sets up a webhook
 endpoint for Stripe, Mailgun, Slack or another service, imports the data of
-a Lovable app, and shares the app with your team.
+a Lovable app, shares the app with your team, and invites guests from
+outside your company.
 
 The skill does all of this with the `apervia` CLI. It never sees your
 password or a secret value: you type each secret into the CLI yourself, and
@@ -30,6 +31,7 @@ a webhook signing secret goes from your clipboard to the CLI.
   - macOS or Linux: `curl -fsSL https://downloads.apervia.ai/cli/install.sh | sh`
   - Windows, in PowerShell: `irm https://downloads.apervia.ai/cli/install.ps1 | iex`
 - To set up a webhook endpoint: a CLI with the `apervia webhooks` command.
+- To invite a guest: a CLI with the `apervia guests` command.
 - For an app that Apervia builds from source (a Vite, Next.js or other
   static or Node.js web app): nothing more. You need no GitHub account and no
   Docker. The CLI never sends a `.env` file. If the folder is already in a
@@ -65,11 +67,13 @@ In the folder of an app:
 ```
 
 Or say what you want, for example "deploy this to Apervia", "why did the
-release fail?", "add a cache", "Stripe webhooks fail", "let the finance team use it".
+release fail?", "add a cache", "Stripe webhooks fail",
+"let the finance team use it", "invite jo@partner.example".
 
-The skill asks before each change that deletes something, publishes the app
-or adds a builder. A publish or a new builder waits for an approver in the
-Apervia console. The skill cannot approve it.
+The skill asks before each change that deletes something, publishes the app,
+adds a builder or changes a guest. A publish or a new builder waits for an
+approver in the Apervia console, and a guest waits for an administrator of
+your tenant. The skill cannot approve it.
 
 ## Work on the skill
 
