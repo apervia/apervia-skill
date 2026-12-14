@@ -1,6 +1,6 @@
 ---
 name: apervia
-description: Deploy an app to Apervia and operate it with the apervia CLI. Use when the person asks to put an app on Apervia, deploy or release it, see why a release failed, read its logs, or let a service such as Stripe, Mailgun or Slack send webhooks to the app. Works for an app made with Lovable, v0, base44, Claude Code, Cursor, Bolt, Replit or any other tool, and for a developer's own codebase.
+description: Deploy an app to Apervia and operate it with the apervia CLI. Use when the person asks to put an app on Apervia, deploy or release it, see why a release failed, read its logs, share it with a team, invite a guest from outside the company, or let a service such as Stripe, Mailgun or Slack send webhooks to the app. Works for an app made with Lovable, v0, base44, Claude Code, Cursor, Bolt, Replit or any other tool, and for a developer's own codebase.
 ---
 
 # Apervia
@@ -27,12 +27,14 @@ this skill.
    and never through the chat (see
    [references/webhooks.md](references/webhooks.md)).
 2. **Never approve a request, and never ask somebody to approve for the
-   person.** A publish or a new builder waits for an approver in the console.
-   Give the console link that the CLI prints. The CLI cannot approve.
+   person.** A publish, a new builder, or a new environment for a guest waits
+   for an approver in the console. Give the console link that the CLI prints.
+   The CLI cannot approve.
 3. **Ask before you destroy or widen.** Ask the person before each command
-   that deletes, detaches, restores, publishes or adds a builder. Say what the
-   command changes. A command that destroys something needs `--confirm`;
-   never add `--confirm` without a "yes" from the person for that command.
+   that deletes, detaches, restores, publishes, adds a builder, or invites,
+   changes or removes a guest. Say what the command changes. A command that
+   destroys something needs `--confirm`; never add `--confirm` without a "yes"
+   from the person for that command.
 4. **Speak in plain words.** Say "the app", "the environment", "the build",
    "a setting", "a secret". Do not explain how the platform works inside. If
    the person asks, say what the app must do, and name the rule of the app
@@ -295,7 +297,9 @@ what you tried, and what a developer can look at next.
 Run `APERVIA_CLIENT=claude-skill apervia status --json`, and give the person
 the host of the environment. Tell them that a new app is private: only its
 builders can open it. To let other people use it, read
-[references/sharing.md](references/sharing.md).
+[references/sharing.md](references/sharing.md), or
+[references/guests.md](references/guests.md) for a person from outside the
+tenant.
 
 If step 2 found a webhook route, propose its webhook endpoint now, and ask.
 Follow [references/webhooks.md](references/webhooks.md).
@@ -303,7 +307,7 @@ Follow [references/webhooks.md](references/webhooks.md).
 ## After the first release
 
 For a setting, a secret, an add-on, an outside host, a webhook, a data
-import or sharing, read the matching reference file:
+import, sharing or a guest, read the matching reference file:
 
 | The person wants | Read |
 | --- | --- |
@@ -313,4 +317,5 @@ import or sharing, read the matching reference file:
 | A service such as Stripe, Mailgun or Slack to call the app (a webhook) | [references/webhooks.md](references/webhooks.md) |
 | The data of a Lovable app | [references/import.md](references/import.md) |
 | Other people to use the app, or to help build it | [references/sharing.md](references/sharing.md) |
+| A person from outside the tenant to use the app | [references/guests.md](references/guests.md) |
 | To see what the app does | `apervia logs`, `apervia status` |

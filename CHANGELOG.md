@@ -3,6 +3,15 @@
 The versions of the `apervia` plugin. The version is in
 `plugins/apervia/.claude-plugin/plugin.json`.
 
+## 0.6.0
+
+- Guests. The skill invites a person from outside the tenant to an app, adds
+  an environment, lists the guests and removes one, with `apervia guests`.
+  Each invitation and each new environment waits for an administrator, who
+  decides in the console. The skill proposes a sign-in method, shows it and
+  asks, and never chooses it for the person. See `references/guests.md`.
+- A new eval case, `op-guest-invite`.
+
 ## 0.5.1
 
 - Build each app image for `linux/amd64`, with no guess (BIZ-549). The skill
