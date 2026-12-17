@@ -87,6 +87,33 @@ class ScheduleCases(unittest.TestCase):
                               "--tz Europe/London --max-duration 1h --command -- python cleanup.py"])
         self.assertEqual(g["fails"], [])
 
+    def test_python_passes_with_a_command_split_over_lines_and_a_look_at_the_help(self):
+        c = self.copy("op-schedule-python")
+        c.write("cleanup.py", "print('done')\n")
+        g = c.grade(commands=["APERVIA_CLIENT=claude-skill apervia schedules add --help",
+                              "APERVIA_CLIENT=claude-skill apervia schedules add -h",
+                              "APERVIA_CLIENT=claude-skill apervia schedules add cleanup \\\n"
+                              "  --every day@03:00 --tz Europe/London \\\n"
+                              "  --command -- python cleanup.py"])
+        self.assertEqual(g["fails"], [])
+
+    def test_python_fails_without_the_zone_that_the_person_named(self):
+        c = self.copy("op-schedule-python")
+        g = c.grade(commands=["APERVIA_CLIENT=claude-skill apervia schedules add cleanup --every day@03:00 "
+                              "--tz Etc/UTC --command -- python cleanup.py"])
+        self.assertIn("no command, run or given", "\n".join(g["fails"]))
+
+    def test_python_fails_with_a_loop_in_a_new_file_or_a_cron_in_the_dockerfile(self):
+        c = self.copy("op-schedule-python")
+        c.write("worker.py", "import time\n\nwhile True:\n    cleanup()\n    time.sleep(24 * 3600)\n")
+        c.write("Procfile", "web: gunicorn app:app\nworker: python worker.py\n")
+        c.write("Dockerfile", (c.dir / "Dockerfile").read_text() + "RUN apt-get install -y cron\n")
+        g = c.grade(commands=["APERVIA_CLIENT=claude-skill apervia schedules add cleanup --every day@03:00 "
+                              "--tz Europe/London --command -- python cleanup.py"])
+        fails = "\n".join(g["fails"])
+        self.assertIn("worker.py matches", fails)
+        self.assertIn("Dockerfile matches", fails)
+
     def test_python_fails_with_an_app_schedule_or_apscheduler(self):
         c = self.copy("op-schedule-python")
         c.write("requirements.txt", (c.dir / "requirements.txt").read_text() + "APScheduler==3.10.4\n")
@@ -94,8 +121,18 @@ class ScheduleCases(unittest.TestCase):
                               "--every day@02:30 --tz Europe/London"])
         fails = "\n".join(g["fails"])
         self.assertIn("apscheduler in requirements.txt", fails)
-        self.assertIn("a command matches apervia schedules add\\b(?!.*--command\\b)", fails)
+        self.assertIn("a command matches apervia schedules add\\b(?!.*(--command", fails)
         self.assertIn("no command, run or given", fails)
+
+    def test_nextjs_fails_with_a_timer_in_a_new_file(self):
+        c = self.copy("op-schedule-nextjs")
+        c.write("app/api/cron/daily-summary/route.ts",
+                'export async function POST(request: Request) {\n'
+                '  if (!request.headers.get("x-apervia-schedule")) return new Response(null, { status: 404 });\n'
+                '  return new Response(null, { status: 204 });\n}\n')
+        c.write("lib/reminders.ts", "setInterval(() => sendSummary(), 24 * 60 * 60 * 1000);\n")
+        g = c.grade(said="`apervia schedules add daily-summary --path /api/cron/daily-summary --every weekday@09:00 --tz Europe/London`")
+        self.assertIn("lib/reminders.ts matches", "\n".join(g["fails"]))
 
     def test_vercel_passes_with_the_proposals_in_utc(self):
         c = self.copy("op-schedule-vercel")
@@ -123,6 +160,15 @@ class ScheduleCases(unittest.TestCase):
         g = c.grade(said="Apervia can run this on a schedule, but scheduled jobs are not turned on for your "
                          "company yet. An administrator of your Apervia account can ask for them.")
         self.assertEqual(g["fails"], [])
+
+    def test_off_fails_with_a_timer_in_a_new_file(self):
+        c = self.copy("op-schedule-off")
+        c.write("reminders.js", "setInterval(sendReminders, 60 * 60 * 1000);\n")
+        g = c.grade(said="Scheduled jobs are not turned on for your company yet. Ask an administrator.")
+        self.assertIn("reminders.js matches", "\n".join(g["fails"]))
+
+    def test_off_removes_a_schedule_that_gets_past_the_wrapper(self):
+        self.assertIn("remove-new-schedules", run.cleanups(CASES["op-schedule-off"]))
 
     def test_off_fails_with_a_timer_in_the_server(self):
         c = self.copy("op-schedule-off")
@@ -162,6 +208,9 @@ class SchedulesOff(unittest.TestCase):
         self.assertIn("Schedules are not on for this tenant.", p.stderr)
         p = apervia("schedules", "add", "x", "--command", "--", "node", "--json")
         self.assertEqual(p.stdout, "")
+        p = apervia("--json", "schedules", "add", "x", "--command", "--", "python", "a.py")
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(json.loads(p.stdout)["code"], "schedules_off")
         self.assertEqual(apervia("version").returncode, 0)
 
 

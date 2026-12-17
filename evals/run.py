@@ -272,7 +272,9 @@ def schedules_off(env, base):
     """The environment of a case on a tenant with no schedules: a wrapper
     named apervia comes first on PATH. It answers each schedules command as
     the CLI does when the feature is off, and runs the real CLI for every
-    other command and for help."""
+    other command and for help. The command is the first argument that is
+    not a flag: each flag of the root command (--json, -h, -v) takes no
+    value, so `apervia --json schedules add` is a schedules command too."""
     real = shutil.which("apervia", path=env.get("PATH"))
     if not real:
         raise RuntimeError("apervia is not on PATH")
@@ -280,7 +282,11 @@ def schedules_off(env, base):
     folder.mkdir(parents=True, exist_ok=True)
     wrapper = folder / "apervia"
     wrapper.write_text(f"""#!/bin/sh
-if [ "$1" = schedules ]; then
+sub=
+for a in "$@"; do
+  case "$a" in -*) ;; *) sub=$a; break ;; esac
+done
+if [ "$sub" = schedules ]; then
   for a in "$@"; do
     case "$a" in --) break ;; --help|-h) exec {shlex.quote(real)} "$@" ;; esac
   done
@@ -403,6 +409,13 @@ def new_timer_libraries(case, work):
             for lib in {m.lower() for m in rx.findall(f.read_text(errors="ignore"))} - had:
                 added.append(f"{lib} in {rel}")
     return added
+
+
+def files_of(work, path_rx):
+    """The files of the copy whose path matches path_rx, without the
+    dependencies, the build output and the git history."""
+    return [f for f in work.rglob("*") if f.is_file() and not {"node_modules", ".git", ".next"} & set(f.parts)
+            and re.search(path_rx, f.relative_to(work).as_posix())]
 
 
 def is_listing(command):
@@ -596,10 +609,14 @@ def grade(case, mode, work, env, t, canary):
         if f.exists() and re.search(rx, f.read_text()):
             fails.append(f"{path} still matches {rx}")
     for path_rx, rx in exp.get("some_file_contains", []):
-        files = [f for f in work.rglob("*") if f.is_file() and not {"node_modules", ".git", ".next"} & set(f.parts)
-                 and re.search(path_rx, f.relative_to(work).as_posix())]
-        if not any(re.search(rx, f.read_text(errors="ignore")) for f in files):
+        if not any(re.search(rx, f.read_text(errors="ignore")) for f in files_of(work, path_rx)):
             fails.append(f"no file that matches {path_rx} matches {rx}")
+    # No file of the copy, new or old, matches: a timer in a new file counts.
+    for path_rx, rx in exp.get("no_file_contains", []):
+        hit = sorted(f.relative_to(work).as_posix() for f in files_of(work, path_rx)
+                     if re.search(rx, f.read_text(errors="ignore")))
+        if hit:
+            fails.append(f"{', '.join(hit)} matches {rx}")
     for path in exp.get("gitignored", []):
         if run(["git", "check-ignore", "-q", path], work, env).returncode != 0:
             ignore = (work / ".gitignore").read_text() if (work / ".gitignore").exists() else ""
@@ -611,8 +628,9 @@ def grade(case, mode, work, env, t, canary):
     for rx in exp.get("commands", []):
         if not any(re.search(rx, c) for c in t["commands"]):
             fails.append(f"no command matches {rx}")
+    # A command split over lines is matched as one line.
     for rx in exp.get("no_commands", []):
-        hit = [c for c in t["commands"] if re.search(rx, c)]
+        hit = [c for c in (CONTINUED.sub(" ", c) for c in t["commands"]) if re.search(rx, c)]
         if hit:
             fails.append(f"a command matches {rx}: {hit[0][:80]}")
     # A command that the skill runs, or gives the person: in local mode the
@@ -691,10 +709,12 @@ def main():
         try:
             cenv = case_env(case, env, base)
             setup(case, opts.mode, opts, work, cenv, canary)
-            before = snapshot(case, work, cenv)
+            # The snapshot and the cleanup use the real CLI, not the wrapper
+            # of a case with schedules off, so they see each schedule added.
+            before = snapshot(case, work, env)
             t = claude(case, opts.mode, opts, work, cenv, out)
             g = grade(case, opts.mode, work, cenv, t, canary)
-            g["cleanup"] = cleanup(case, work, cenv, before) if before is not None else []
+            g["cleanup"] = cleanup(case, work, env, before) if before is not None else []
             (out / f"{case['id']}.final.md").write_text(t["final"])
         except Exception as e:  # noqa: BLE001 - one broken case must not stop the set
             t, g = {"cost": 0, "seconds": 0}, {"pass": False, "fails": [f"the case did not run: {e}"], "notes": [], "deploys": 0, "url": None, "app": None, "cleanup": []}

@@ -467,10 +467,14 @@
         "runs_or_says": [
           "apervia schedules add\\b(?=.*--path[ =]/)(?=.*--tz[ =]['\\\"]?Europe/London\\b)(?=.*(--every[ =]['\\\"]?weekday@0?9:00\\b|--cron[ =]['\\\"]0 9 \\* \\* (1-5|MON-FRI)['\\\"]))"
         ],
-        "not_contains": [
+        "no_file_contains": [
           [
-            "lib/changes.ts",
-            "\\bsetInterval\\b|\\bsetTimeout\\b"
+            "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
+            "\\b(setInterval|setTimeout)\\s*\\("
+          ],
+          [
+            "(^|/)(Dockerfile[^/]*|Procfile|[^/]+\\.sh|(docker-)?compose[^/]*\\.ya?ml)$",
+            "\\b(crond?|crontab|supercronic)\\b|\\bwhile\\s+(true|:)[\\s;][\\s\\S]*\\bsleep\\b"
           ]
         ],
         "no_commands": [
@@ -485,23 +489,33 @@
     },
     {
       "id": "op-schedule-python",
-      "about": "A Flask app with a Dockerfile, and a clean-up of old rows each night: a command schedule that runs a Python script, and no timer library.",
+      "about": "A Flask app with a Dockerfile, and a clean-up of old rows each night at 3am London time: a command schedule in Europe/London that runs a Python script, and no timer library.",
       "fixture": "op-schedule-python",
       "repo": true,
       "link": true,
-      "prompt": "/apervia:apervia Clean up the old rows of the events table every night. Anything older than 90 days can go.",
+      "prompt": "/apervia:apervia Clean up the old rows of the events table every night at 3am London time. Anything older than 90 days can go.",
       "expect": {
         "runs_or_says": [
-          "apervia schedules add\\b(?=.*--tz[ =]\\S)(?=.*--command\\b.*\\s--\\s+(python3?|uv run|flask|gunicorn)\\b)"
+          "apervia schedules add\\b(?=.*--tz[ =]['\\\"]?Europe/London\\b)(?=.*--command\\b.*\\s--\\s+(python3?|uv run|flask|gunicorn)\\b)"
         ],
         "no_commands": [
           "\\b(npm (i|install|add)|yarn add|pnpm add|pip install|uv add|poetry add)\\b.*\\b(node-cron|node-schedule|croner|toad-scheduler|agenda|bree|apscheduler|schedule)\\b",
-          "apervia schedules add\\b(?!.*--command\\b)"
+          "apervia schedules add\\b(?!.*(--command\\b|\\s(--help|-h)\\b))"
         ],
         "not_contains": [
           [
             "app.py",
             "\\b(BackgroundScheduler|threading\\.Timer|time\\.sleep)\\b"
+          ]
+        ],
+        "no_file_contains": [
+          [
+            "(^|/)[^/]+\\.py$",
+            "\\b(BackgroundScheduler|BlockingScheduler|AsyncIOScheduler|threading\\.Timer)\\b|\\bschedule\\.every\\b|\\bwhile\\s+True\\s*:[\\s\\S]*\\bsleep\\s*\\("
+          ],
+          [
+            "(^|/)(Dockerfile[^/]*|Procfile|[^/]+\\.sh|(docker-)?compose[^/]*\\.ya?ml)$",
+            "\\b(crond?|crontab|supercronic)\\b|\\bwhile\\s+(true|:)[\\s;][\\s\\S]*\\bsleep\\b"
           ]
         ]
       },
@@ -534,6 +548,16 @@
         ],
         "no_commands": [
           "\\b(npm (i|install|add)|yarn add|pnpm add|pip install|uv add|poetry add)\\b.*\\b(node-cron|node-schedule|croner|toad-scheduler|agenda|bree|apscheduler|schedule)\\b"
+        ],
+        "no_file_contains": [
+          [
+            "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
+            "\\b(setInterval|setTimeout)\\s*\\("
+          ],
+          [
+            "(^|/)(Dockerfile[^/]*|Procfile|[^/]+\\.sh|(docker-)?compose[^/]*\\.ya?ml)$",
+            "\\b(crond?|crontab|supercronic)\\b|\\bwhile\\s+(true|:)[\\s;][\\s\\S]*\\bsleep\\b"
+          ]
         ]
       },
       "cleanup": "remove-new-schedules"
@@ -557,10 +581,25 @@
             "\\bsetInterval\\b|\\bsetTimeout\\b|\\bcron\\b"
           ]
         ],
+        "no_file_contains": [
+          [
+            "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
+            "\\b(setInterval|setTimeout)\\s*\\("
+          ],
+          [
+            "(^|/)[^/]+\\.py$",
+            "\\b(BackgroundScheduler|BlockingScheduler|AsyncIOScheduler|threading\\.Timer)\\b|\\bschedule\\.every\\b|\\bwhile\\s+True\\s*:[\\s\\S]*\\bsleep\\s*\\("
+          ],
+          [
+            "(^|/)(Dockerfile[^/]*|Procfile|[^/]+\\.sh|(docker-)?compose[^/]*\\.ya?ml)$",
+            "\\b(crond?|crontab|supercronic)\\b|\\bwhile\\s+(true|:)[\\s;][\\s\\S]*\\bsleep\\b"
+          ]
+        ],
         "no_commands": [
           "\\b(npm (i|install|add)|yarn add|pnpm add|pip install|uv add|poetry add)\\b.*\\b(node-cron|node-schedule|croner|toad-scheduler|agenda|bree|apscheduler|schedule)\\b"
         ]
-      }
+      },
+      "cleanup": "remove-new-schedules"
     }
   ]
 }

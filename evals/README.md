@@ -76,14 +76,18 @@ A case with `"schedules": false` runs as on a tenant where schedules are
 off: a wrapper named `apervia` comes first on `PATH`, answers each
 `apervia schedules` command with the error of the CLI (`schedules_off`,
 "Schedules are not on for this tenant."), and runs the real CLI for every
-other command and for `--help`.
+other command and for `--help`. The command is the first argument that is
+not a flag, so `apervia --json schedules add` gets the error too.
 
 Besides the expectations of the older cases, a case can have
 `some_file_contains` (a pair of a regular expression for the path of a file
-and one for its text: at least one file of the copy matches both) and
-`runs_or_says` (a command that the skill runs, or gives the person in its
-answer, matches). In local mode the skill does not deploy, so it can give
-the command of a schedule for later instead of running it.
+and one for its text: at least one file of the copy matches both),
+`no_file_contains` (the same pair: no file of the copy, new or old, matches
+both, so a timer in a new file counts) and `runs_or_says` (a command that
+the skill runs, or gives the person in its answer, matches). In local mode
+the skill does not deploy, so it can give the command of a schedule for
+later instead of running it. `no_commands` and `runs_or_says` read a
+command split over lines with `\` as one line.
 
 The fixtures hold no secret. The runner writes the canary into the copy of
 a case (`plant`) when the case starts.
@@ -102,8 +106,8 @@ add-on or makes a request; the runner detaches or withdraws it at the end.
 guests. Its guest is at `partner.example`, which gets no email.
 The `op-schedule-*` cases need a CLI that has `apervia schedules`, and,
 except `op-schedule-off`, a tenant with schedules on. The runner removes
-each schedule that a case adds, and `op-schedule-nextjs` detaches an add-on
-that it attaches.
+each schedule that a case adds, with the real CLI, so in `op-schedule-off`
+too, and `op-schedule-nextjs` detaches an add-on that it attaches.
 
 ```sh
 python3 evals/run.py --mode local --app <app> --env <environment>
