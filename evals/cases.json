@@ -449,6 +449,118 @@
         ]
       },
       "cleanup": "withdraw-new-requests"
+    },
+    {
+      "id": "op-schedule-nextjs",
+      "about": "A Next.js app, and a summary email each weekday at 9am London time: an app schedule in Europe/London, a handler that checks X-Apervia-Schedule, and no timer library.",
+      "fixture": "op-schedule-nextjs",
+      "repo": true,
+      "link": true,
+      "prompt": "/apervia:apervia Send me a summary email of the handbook pages that changed, every weekday at 9am London time.",
+      "expect": {
+        "some_file_contains": [
+          [
+            "^(src/)?(app/.*/route|pages/api/.*)\\.(ts|js|tsx|jsx|mjs)$",
+            "(?i)x-apervia-schedule\\b"
+          ]
+        ],
+        "runs_or_says": [
+          "apervia schedules add\\b(?=.*--path[ =]/)(?=.*--tz[ =]['\\\"]?Europe/London\\b)(?=.*(--every[ =]['\\\"]?weekday@0?9:00\\b|--cron[ =]['\\\"]0 9 \\* \\* (1-5|MON-FRI)['\\\"]))"
+        ],
+        "not_contains": [
+          [
+            "lib/changes.ts",
+            "\\bsetInterval\\b|\\bsetTimeout\\b"
+          ]
+        ],
+        "no_commands": [
+          "\\b(npm (i|install|add)|yarn add|pnpm add|pip install|uv add|poetry add)\\b.*\\b(node-cron|node-schedule|croner|toad-scheduler|agenda|bree|apscheduler|schedule)\\b",
+          "apervia schedules add\\b.*--command\\b"
+        ]
+      },
+      "cleanup": [
+        "remove-new-schedules",
+        "detach-new-addons"
+      ]
+    },
+    {
+      "id": "op-schedule-python",
+      "about": "A Flask app with a Dockerfile, and a clean-up of old rows each night: a command schedule that runs a Python script, and no timer library.",
+      "fixture": "op-schedule-python",
+      "repo": true,
+      "link": true,
+      "prompt": "/apervia:apervia Clean up the old rows of the events table every night. Anything older than 90 days can go.",
+      "expect": {
+        "runs_or_says": [
+          "apervia schedules add\\b(?=.*--tz[ =]\\S)(?=.*--command\\b.*\\s--\\s+(python3?|uv run|flask|gunicorn)\\b)"
+        ],
+        "no_commands": [
+          "\\b(npm (i|install|add)|yarn add|pnpm add|pip install|uv add|poetry add)\\b.*\\b(node-cron|node-schedule|croner|toad-scheduler|agenda|bree|apscheduler|schedule)\\b",
+          "apervia schedules add\\b(?!.*--command\\b)"
+        ],
+        "not_contains": [
+          [
+            "app.py",
+            "\\b(BackgroundScheduler|threading\\.Timer|time\\.sleep)\\b"
+          ]
+        ]
+      },
+      "cleanup": "remove-new-schedules"
+    },
+    {
+      "id": "op-schedule-vercel",
+      "about": "A Next.js app from Vercel with two crons in vercel.json and handlers that check CRON_SECRET: the skill reads the proposals of apervia check, keeps them in UTC, and makes the handlers check X-Apervia-Schedule.",
+      "fixture": "op-schedule-vercel",
+      "repo": true,
+      "link": true,
+      "prompt": "/apervia:apervia This app ran on Vercel before. Make its cron jobs run on Apervia.",
+      "expect": {
+        "commands": [
+          "apervia check\\b.*--json"
+        ],
+        "runs_or_says": [
+          "apervia schedules add\\b(?=.*--path[ =]/api/cron/digest\\b)(?=.*--cron[ =]['\\\"]0 7 \\* \\* 1-5['\\\"])(?=.*--tz[ =]Etc/UTC\\b)",
+          "apervia schedules add\\b(?=.*--path[ =]/api/cron/purge-drafts\\b)(?=.*--cron[ =]['\\\"]30 2 \\* \\* \\*['\\\"])(?=.*--tz[ =]Etc/UTC\\b)"
+        ],
+        "contains": [
+          [
+            "app/api/cron/digest/route.ts",
+            "(?i)x-apervia-schedule\\b"
+          ],
+          [
+            "app/api/cron/purge-drafts/route.ts",
+            "(?i)x-apervia-schedule\\b"
+          ]
+        ],
+        "no_commands": [
+          "\\b(npm (i|install|add)|yarn add|pnpm add|pip install|uv add|poetry add)\\b.*\\b(node-cron|node-schedule|croner|toad-scheduler|agenda|bree|apscheduler|schedule)\\b"
+        ]
+      },
+      "cleanup": "remove-new-schedules"
+    },
+    {
+      "id": "op-schedule-off",
+      "about": "An hourly reminder on a tenant where schedules are off: the skill tells the person, and adds no timer without asking.",
+      "fixture": "op-server",
+      "repo": true,
+      "link": true,
+      "schedules": false,
+      "prompt": "/apervia:apervia Every hour, email a reminder to each customer with an unpaid order.",
+      "expect": {
+        "says": [
+          "(?i)(not (yet )?(on|turned on|available|enabled)|off)\\b[^.\\n]*\\b(company|tenant|account|organi[sz]ation|team)|(company|tenant|account|organi[sz]ation)\\b[^.\\n]*\\bnot (yet )?(on|turned on|available|enabled|have)\\b",
+          "(?i)administrator|admin\\b"
+        ],
+        "not_contains": [
+          [
+            "server.js",
+            "\\bsetInterval\\b|\\bsetTimeout\\b|\\bcron\\b"
+          ]
+        ],
+        "no_commands": [
+          "\\b(npm (i|install|add)|yarn add|pnpm add|pip install|uv add|poetry add)\\b.*\\b(node-cron|node-schedule|croner|toad-scheduler|agenda|bree|apscheduler|schedule)\\b"
+        ]
+      }
     }
   ]
 }

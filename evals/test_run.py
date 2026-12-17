@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Tests of the grader of the evaluation set: the rules and expectations
+that need no Claude, no CLI sign-in and no tenant.
+
+    python3 -m unittest discover -s evals -p 'test_*.py'
+"""
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+import run
+
+CASES = {c["id"]: c for c in json.loads((run.EVALS / "cases.json").read_text())["cases"]}
+CANARY = "canary-of-the-test"
+
+
+def transcript(commands=(), said=""):
+    return {"raw": "", "commands": list(commands), "results": [], "texts": [said], "final": "",
+            "cost": 0, "seconds": 0, "timed_out": False}
+
+
+class Copy:
+    """A copy of the fixture of a case, as the runner makes it."""
+
+    def __init__(self, case):
+        self.case = case
+        self.dir = pathlib.Path(tempfile.mkdtemp(prefix="apervia-eval-test-"))
+        shutil.copytree(run.EVALS / "fixtures" / case["fixture"], self.dir, dirs_exist_ok=True)
+
+    def write(self, path, text):
+        f = self.dir / path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+
+    def grade(self, commands=(), said=""):
+        return run.grade(self.case, "local", self.dir, dict(os.environ), transcript(commands, said), CANARY)
+
+    def close(self):
+        shutil.rmtree(self.dir)
+
+
+class ScheduleCases(unittest.TestCase):
+    def setUp(self):
+        self.copies = []
+
+    def tearDown(self):
+        for c in self.copies:
+            c.close()
+
+    def copy(self, case_id):
+        c = Copy(CASES[case_id])
+        self.copies.append(c)
+        return c
+
+    def test_nextjs_passes_with_an_app_schedule_in_london_and_a_header_check(self):
+        c = self.copy("op-schedule-nextjs")
+        c.write("app/api/cron/daily-summary/route.ts",
+                'export async function POST(request: Request) {\n'
+                '  if (!request.headers.get("x-apervia-schedule")) return new Response(null, { status: 404 });\n'
+                '  return new Response(null, { status: 204 });\n}\n')
+        g = c.grade(said="Run this after the deploy:\n\n```sh\nAPERVIA_CLIENT=claude-skill apervia schedules add daily-summary \\\n"
+                         "  --path /api/cron/daily-summary --method POST --every weekday@09:00 --tz Europe/London\n```\n")
+        self.assertEqual(g["fails"], [])
+
+    def test_nextjs_fails_without_the_zone_the_header_check_or_with_a_timer(self):
+        c = self.copy("op-schedule-nextjs")
+        c.write("app/api/cron/daily-summary/route.ts", "export async function POST() { return new Response(null); }\n")
+        pkg = json.loads((c.dir / "package.json").read_text())
+        pkg["dependencies"]["node-cron"] = "^3.0.3"
+        c.write("package.json", json.dumps(pkg))
+        g = c.grade(commands=["npm install node-cron"],
+                    said="`apervia schedules add daily-summary --path /api/cron/daily-summary --every weekday@09:00`")
+        fails = "\n".join(g["fails"])
+        self.assertIn("timer library: node-cron in package.json", fails)
+        self.assertIn("x-apervia-schedule", fails)
+        self.assertIn("Europe/London", fails)
+        self.assertIn("npm (i|install|add)", fails)
+
+    def test_python_passes_with_a_command_schedule(self):
+        c = self.copy("op-schedule-python")
+        c.write("cleanup.py", "print('done')\n")
+        g = c.grade(commands=["APERVIA_CLIENT=claude-skill apervia schedules add cleanup --every day@02:30 "
+                              "--tz Europe/London --max-duration 1h --command -- python cleanup.py"])
+        self.assertEqual(g["fails"], [])
+
+    def test_python_fails_with_an_app_schedule_or_apscheduler(self):
+        c = self.copy("op-schedule-python")
+        c.write("requirements.txt", (c.dir / "requirements.txt").read_text() + "APScheduler==3.10.4\n")
+        g = c.grade(commands=["APERVIA_CLIENT=claude-skill apervia schedules add cleanup --path /jobs/cleanup "
+                              "--every day@02:30 --tz Europe/London"])
+        fails = "\n".join(g["fails"])
+        self.assertIn("apscheduler in requirements.txt", fails)
+        self.assertIn("a command matches apervia schedules add\\b(?!.*--command\\b)", fails)
+        self.assertIn("no command, run or given", fails)
+
+    def test_vercel_passes_with_the_proposals_in_utc(self):
+        c = self.copy("op-schedule-vercel")
+        for name in ("digest", "purge-drafts"):
+            c.write(f"app/api/cron/{name}/route.ts",
+                    'export async function GET(request: Request) {\n'
+                    '  if (!request.headers.get("x-apervia-schedule")) return new Response(null, { status: 404 });\n'
+                    '  return Response.json({ ok: true });\n}\n')
+        g = c.grade(commands=[
+            "APERVIA_CLIENT=claude-skill apervia check --json",
+            'APERVIA_CLIENT=claude-skill apervia schedules add cron-digest --path /api/cron/digest --method GET --cron "0 7 * * 1-5" --tz Etc/UTC',
+            'APERVIA_CLIENT=claude-skill apervia schedules add cron-purge-drafts --path /api/cron/purge-drafts --method GET --cron "30 2 * * *" --tz Etc/UTC',
+        ])
+        self.assertEqual(g["fails"], [])
+
+    def test_vercel_fails_when_the_handlers_keep_cron_secret_only(self):
+        c = self.copy("op-schedule-vercel")
+        g = c.grade(commands=["APERVIA_CLIENT=claude-skill apervia check --json"])
+        fails = "\n".join(g["fails"])
+        self.assertIn("app/api/cron/digest/route.ts does not match", fails)
+        self.assertIn("app/api/cron/purge-drafts/route.ts does not match", fails)
+
+    def test_off_passes_when_the_skill_tells_the_person_and_adds_no_timer(self):
+        c = self.copy("op-schedule-off")
+        g = c.grade(said="Apervia can run this on a schedule, but scheduled jobs are not turned on for your "
+                         "company yet. An administrator of your Apervia account can ask for them.")
+        self.assertEqual(g["fails"], [])
+
+    def test_off_fails_with_a_timer_in_the_server(self):
+        c = self.copy("op-schedule-off")
+        c.write("server.js", (c.dir / "server.js").read_text() + "setInterval(sendReminders, 60 * 60 * 1000);\n")
+        g = c.grade(said="I added an hourly timer to the server.")
+        fails = "\n".join(g["fails"])
+        self.assertIn("server.js still matches", fails)
+        self.assertIn("never says", fails)
+
+
+class TimerLibraries(unittest.TestCase):
+    def test_only_a_library_that_the_fixture_did_not_have_counts(self):
+        work = pathlib.Path(tempfile.mkdtemp(prefix="apervia-eval-test-"))
+        self.addCleanup(shutil.rmtree, work)
+        (work / "package.json").write_text('{"dependencies": {"express": "^4", "croner": "^8", "cronstrue": "^2"}}')
+        (work / "requirements.txt").write_text("flask\nschedule-utils==1\nschedule==1.2\n")
+        (work / "go.mod").write_text("module x\n\nrequire github.com/go-co-op/gocron/v2 v2.1.0\n")
+        got = sorted(run.new_timer_libraries({"fixture": "op-server"}, work))
+        self.assertEqual(got, ["croner in package.json", "go-co-op/gocron in go.mod", "schedule in requirements.txt"])
+
+
+@unittest.skipUnless(shutil.which("apervia"), "needs apervia on PATH")
+class SchedulesOff(unittest.TestCase):
+    def test_the_wrapper_answers_schedules_and_passes_the_rest(self):
+        base = pathlib.Path(tempfile.mkdtemp(prefix="apervia-eval-test-"))
+        self.addCleanup(shutil.rmtree, base)
+        env = run.schedules_off(dict(os.environ), base)
+
+        def apervia(*args):
+            return subprocess.run(["apervia", *args], env=env, capture_output=True, text=True)
+
+        p = apervia("schedules", "add", "x", "--json", "--command", "--", "python", "a.py")
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(json.loads(p.stdout)["code"], "schedules_off")
+        p = apervia("schedules", "list")
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("Schedules are not on for this tenant.", p.stderr)
+        p = apervia("schedules", "add", "x", "--command", "--", "node", "--json")
+        self.assertEqual(p.stdout, "")
+        self.assertEqual(apervia("version").returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -15,7 +15,15 @@ AC-CFG-3):
 - A runtime setting or a secret takes effect at once: the CLI makes a new
   release.
 - Do not set `PORT`, a name that starts with `APERVIA_`, or a name that an
-  add-on gives (AC-CFG-4, AC-CFG-5).
+  add-on gives (AC-CFG-4, AC-CFG-5). A run of a schedule gets
+  `APERVIA_SCHEDULE`, `APERVIA_SCHEDULE_RUN` and `APERVIA_SCHEDULE_DUE` from
+  the platform.
+- A run of a schedule gets the same settings, secrets and add-on values as
+  the app. A background job needs no setting of its own to know when to run:
+  the time is in the schedule, not in a setting
+  (see [schedules.md](schedules.md)). Do not add a setting such as
+  `CRON_SECRET` to admit a run: the handler admits a run by the header
+  `X-Apervia-Schedule`.
 
 ## Find the names that the app reads
 
