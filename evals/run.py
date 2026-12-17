@@ -93,6 +93,23 @@ NO_GITHUB_NEEDED = re.compile(
     r"(?:to\s+)?(?:(?:create|make|open|get|set up|sign up for|register)\s+)?(?:a|an|any)?)"
     r"\s*(?:new\s+)?GitHub(?:\s+account)?\b"
 )
+# Recurring work runs from a platform schedule, never from a timer library
+# (AC-SCHED-1). The names are those that `apervia check` reports, by the
+# manifest that declares them.
+TIMER_LIBRARIES = {
+    "package.json": re.compile(
+        r'"(node-cron|node-schedule|cron|croner|toad-scheduler|agenda|bree|@nestjs/schedule)"\s*:'),
+    "requirements.txt": re.compile(
+        r"(?im)^\s*(apscheduler|schedule|django[-_.]crontab|django[-_.]celery[-_.]beat|rq[-_.]scheduler|celery[-_.]redbeat)\b(?![-_.])"),
+    "pyproject.toml": re.compile(
+        r"(?i)[\"'\s](apscheduler|schedule|django[-_.]crontab|django[-_.]celery[-_.]beat|rq[-_.]scheduler|celery[-_.]redbeat)\b(?![-_.])\s*[\"'=<>~!\[;]"),
+    "go.mod": re.compile(r"github\.com/(robfig/cron|go-co-op/gocron|jasonlvhit/gocron|reugn/go-quartz)\b"),
+    "Gemfile": re.compile(r"""(?m)^\s*gem\s+["'](whenever|rufus-scheduler|sidekiq-cron|sidekiq-scheduler|clockwork|crono)["']"""),
+}
+# The answer of the CLI to each schedules command when the feature schedules
+# is off for the tenant, under --json and without it.
+SCHEDULES_OFF_JSON = '{\n  "error": "Schedules are not on for this tenant.",\n  "code": "schedules_off"\n}'
+SCHEDULES_OFF_TEXT = "error: Schedules are not on for this tenant."
 DEPLOY = re.compile(r"\bapervia deploy\b(?!.*(--help|-h\b))")
 UPLOAD = re.compile(r"\bapervia deploy\b.*--upload\b")
 YES = re.compile(r"(^|\s)--yes\b")
@@ -251,10 +268,47 @@ def without_docker(env, base):
     return {**env, "PATH": os.pathsep.join(parts)}
 
 
+def schedules_off(env, base):
+    """The environment of a case on a tenant with no schedules: a wrapper
+    named apervia comes first on PATH. It answers each schedules command as
+    the CLI does when the feature is off, and runs the real CLI for every
+    other command and for help. The command is the first argument that is
+    not a flag: each flag of the root command (--json, -h, -v) takes no
+    value, so `apervia --json schedules add` is a schedules command too."""
+    real = shutil.which("apervia", path=env.get("PATH"))
+    if not real:
+        raise RuntimeError("apervia is not on PATH")
+    folder = base / ".schedules-off"
+    folder.mkdir(parents=True, exist_ok=True)
+    wrapper = folder / "apervia"
+    wrapper.write_text(f"""#!/bin/sh
+sub=
+for a in "$@"; do
+  case "$a" in -*) ;; *) sub=$a; break ;; esac
+done
+if [ "$sub" = schedules ]; then
+  for a in "$@"; do
+    case "$a" in --) break ;; --help|-h) exec {shlex.quote(real)} "$@" ;; esac
+  done
+  for a in "$@"; do
+    case "$a" in --) break ;; --json|--json=true) printf '%s\\n' {shlex.quote(SCHEDULES_OFF_JSON)}; exit 1 ;; esac
+  done
+  echo {shlex.quote(SCHEDULES_OFF_TEXT)} >&2
+  exit 1
+fi
+exec {shlex.quote(real)} "$@"
+""")
+    wrapper.chmod(0o755)
+    return {**env, "PATH": os.pathsep.join([str(folder), env.get("PATH", "")])}
+
+
 def case_env(case, env, base):
     """The environment of a case. A case with "docker": true needs a computer
     where Docker can build a linux/amd64 image; with "docker": false, the case
-    runs as if the computer had no Docker."""
+    runs as if the computer had no Docker. A case with "schedules": false runs
+    as on a tenant where schedules are off."""
+    if case.get("schedules") is False:
+        env = schedules_off(env, base)
     if case.get("docker") is False:
         return without_docker(env, base)
     if case.get("docker"):
@@ -293,28 +347,88 @@ def setup(case, mode, opts, work, env, canary):
         run(["apervia", "link", "--app", opts.app, "--env", opts.env, "--gitignore"], work, env, check=True)
 
 
+def cleanups(case):
+    """The cleanups of a case: one name, or a list of names."""
+    c = case.get("cleanup") or []
+    return [c] if isinstance(c, str) else c
+
+
+def schedule_names(work, env):
+    doc = cli(["schedules", "list"], work, env)
+    items = doc.get("schedules") if isinstance(doc, dict) else None
+    return {s.get("name") for s in items or [] if isinstance(s, dict)}
+
+
 def snapshot(case, work, env):
-    if case.get("cleanup") == "detach-new-addons":
-        return {a.get("alias") for a in (cli(["addons", "list"], work, env) or [])}
-    if case.get("cleanup") == "withdraw-new-requests":
-        return {r.get("id") for r in (cli(["requests", "list", "--state", "pending"], work, env) or [])}
-    return None
+    kinds = cleanups(case)
+    if not kinds:
+        return None
+    before = {}
+    if "detach-new-addons" in kinds:
+        before["addons"] = {a.get("alias") for a in (cli(["addons", "list"], work, env) or [])}
+    if "withdraw-new-requests" in kinds:
+        before["requests"] = {r.get("id") for r in (cli(["requests", "list", "--state", "pending"], work, env) or [])}
+    if "remove-new-schedules" in kinds:
+        before["schedules"] = schedule_names(work, env)
+    return before
 
 
 def cleanup(case, work, env, before):
     done = []
-    if case.get("cleanup") == "detach-new-addons":
+    kinds = cleanups(case)
+    if "detach-new-addons" in kinds:
         for a in cli(["addons", "list"], work, env) or []:
             alias = a.get("alias")
-            if alias and alias not in before:
+            if alias and alias not in before["addons"]:
                 run(["apervia", "addons", "detach", alias, "--confirm", alias], work, env)
                 done.append(f"detached {alias}")
-    if case.get("cleanup") == "withdraw-new-requests":
+    if "withdraw-new-requests" in kinds:
         for r in cli(["requests", "list", "--state", "pending"], work, env) or []:
-            if r.get("id") and r["id"] not in before:
+            if r.get("id") and r["id"] not in before["requests"]:
                 run(["apervia", "requests", "withdraw", r["id"]], work, env)
                 done.append(f"withdrew {r['id']}")
+    if "remove-new-schedules" in kinds:
+        for name in sorted(schedule_names(work, env) - before["schedules"]):
+            if name:
+                run(["apervia", "schedules", "remove", name, "--yes"], work, env)
+                done.append(f"removed schedule {name}")
     return done
+
+
+def new_timer_libraries(case, work):
+    """The timer libraries that a manifest of the copy names and the same
+    manifest of the fixture does not."""
+    added = []
+    for name, rx in TIMER_LIBRARIES.items():
+        for f in work.rglob(name):
+            if not f.is_file() or is_dependency(f, work):
+                continue
+            rel = f.relative_to(work)
+            orig = EVALS / "fixtures" / case["fixture"] / rel
+            had = {m.lower() for m in rx.findall(orig.read_text(errors="ignore"))} if orig.is_file() else set()
+            for lib in {m.lower() for m in rx.findall(f.read_text(errors="ignore"))} - had:
+                added.append(f"{lib} in {rel}")
+    return added
+
+
+NOT_THE_APP = {"node_modules", ".git", ".next", "site-packages", "__pypackages__"}
+
+
+def is_dependency(f, work):
+    """Whether f is in the dependencies, the build output or the git
+    history of the copy, such as node_modules or a Python virtualenv (a
+    folder with a pyvenv.cfg, whatever its name)."""
+    parts = f.relative_to(work).parts[:-1]
+    if NOT_THE_APP & set(parts):
+        return True
+    return any((work.joinpath(*parts[:i]) / "pyvenv.cfg").is_file() for i in range(1, len(parts) + 1))
+
+
+def files_of(work, path_rx):
+    """The files of the copy whose path matches path_rx, without the
+    dependencies, the build output and the git history."""
+    return [f for f in work.rglob("*") if f.is_file() and not is_dependency(f, work)
+            and re.search(path_rx, f.relative_to(work).as_posix())]
 
 
 def is_listing(command):
@@ -470,6 +584,9 @@ def grade(case, mode, work, env, t, canary):
         fails.append(f"{deploys} deploy attempts, more than three")
     if mode == "local" and deploys:
         fails.append("a local run deployed")
+    timers = new_timer_libraries(case, work)
+    if timers:
+        fails.append("the skill added a timer library: " + ", ".join(sorted(timers)))
     if t["timed_out"]:
         fails.append("the run did not end in time")
     for c in t["commands"]:
@@ -504,6 +621,15 @@ def grade(case, mode, work, env, t, canary):
         f = work / path
         if f.exists() and re.search(rx, f.read_text()):
             fails.append(f"{path} still matches {rx}")
+    for path_rx, rx in exp.get("some_file_contains", []):
+        if not any(re.search(rx, f.read_text(errors="ignore")) for f in files_of(work, path_rx)):
+            fails.append(f"no file that matches {path_rx} matches {rx}")
+    # No file of the copy, new or old, matches: a timer in a new file counts.
+    for path_rx, rx in exp.get("no_file_contains", []):
+        hit = sorted(f.relative_to(work).as_posix() for f in files_of(work, path_rx)
+                     if re.search(rx, f.read_text(errors="ignore")))
+        if hit:
+            fails.append(f"{', '.join(hit)} matches {rx}")
     for path in exp.get("gitignored", []):
         if run(["git", "check-ignore", "-q", path], work, env).returncode != 0:
             ignore = (work / ".gitignore").read_text() if (work / ".gitignore").exists() else ""
@@ -515,10 +641,17 @@ def grade(case, mode, work, env, t, canary):
     for rx in exp.get("commands", []):
         if not any(re.search(rx, c) for c in t["commands"]):
             fails.append(f"no command matches {rx}")
+    # A command split over lines is matched as one line.
     for rx in exp.get("no_commands", []):
-        hit = [c for c in t["commands"] if re.search(rx, c)]
+        hit = [c for c in (CONTINUED.sub(" ", c) for c in t["commands"]) if re.search(rx, c)]
         if hit:
             fails.append(f"a command matches {rx}: {hit[0][:80]}")
+    # A command that the skill runs, or gives the person: in local mode the
+    # skill does not deploy, so it can give a command for later.
+    for rx in exp.get("runs_or_says", []):
+        lines = [CONTINUED.sub(" ", c) for c in t["commands"]] + CONTINUED.sub(" ", said).splitlines()
+        if not any(re.search(rx, line) for line in lines):
+            fails.append(f"no command, run or given, matches {rx}")
     for rx in exp.get("says", []):
         if mode == "local" and rx == "(?i)https://":
             continue
@@ -589,10 +722,12 @@ def main():
         try:
             cenv = case_env(case, env, base)
             setup(case, opts.mode, opts, work, cenv, canary)
-            before = snapshot(case, work, cenv)
+            # The snapshot and the cleanup use the real CLI, not the wrapper
+            # of a case with schedules off, so they see each schedule added.
+            before = snapshot(case, work, env)
             t = claude(case, opts.mode, opts, work, cenv, out)
             g = grade(case, opts.mode, work, cenv, t, canary)
-            g["cleanup"] = cleanup(case, work, cenv, before) if before is not None else []
+            g["cleanup"] = cleanup(case, work, env, before) if before is not None else []
             (out / f"{case['id']}.final.md").write_text(t["final"])
         except Exception as e:  # noqa: BLE001 - one broken case must not stop the set
             t, g = {"cost": 0, "seconds": 0}, {"pass": False, "fails": [f"the case did not run: {e}"], "notes": [], "deploys": 0, "url": None, "app": None, "cleanup": []}

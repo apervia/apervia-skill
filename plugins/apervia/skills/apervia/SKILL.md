@@ -1,6 +1,6 @@
 ---
 name: apervia
-description: Deploy an app to Apervia and operate it with the apervia CLI. Use when the person asks to put an app on Apervia, deploy or release it, see why a release failed, read its logs, share it with a team, invite a guest from outside the company, or let a service such as Stripe, Mailgun or Slack send webhooks to the app. Works for an app made with Lovable, v0, base44, Claude Code, Cursor, Bolt, Replit or any other tool, and for a developer's own codebase.
+description: Deploy an app to Apervia and operate it with the apervia CLI. Use when the person asks to put an app on Apervia, deploy or release it, see why a release failed, read its logs, share it with a team, invite a guest from outside the company, run a job on a schedule (a daily report, a nightly clean-up), or let a service such as Stripe, Mailgun or Slack send webhooks to the app. Works for an app made with Lovable, v0, base44, Claude Code, Cursor, Bolt, Replit or any other tool, and for a developer's own codebase.
 ---
 
 # Apervia
@@ -159,6 +159,13 @@ says how to find them. On Apervia such a route needs a webhook endpoint,
 because every other request needs a sign-in. Tell the person now, in one
 sentence, and set up the endpoint after step 9.
 
+Look for recurring work: a timer library (`node-cron`, APScheduler and the
+like), a worker that loops and sleeps, or crons in `vercel.json`. The check
+names them under AC-SCHED-1. On Apervia, recurring work runs from a
+schedule of the platform, not from a timer in the app, which keeps the app
+awake all day. Tell the person now, in one sentence, and move the work to a
+schedule after step 9 ([references/schedules.md](references/schedules.md)).
+
 ### 3. Fix what the check finds
 
 The report has `findings`. Each has a `rule`, a `severity`, a `file`, a
@@ -304,10 +311,13 @@ tenant.
 If step 2 found a webhook route, propose its webhook endpoint now, and ask.
 Follow [references/webhooks.md](references/webhooks.md).
 
+If step 2 found a timer or crons, propose the schedules now, and ask. Follow
+[references/schedules.md](references/schedules.md).
+
 ## After the first release
 
-For a setting, a secret, an add-on, an outside host, a webhook, a data
-import, sharing or a guest, read the matching reference file:
+For a setting, a secret, an add-on, an outside host, a webhook, work on a
+schedule, a data import, sharing or a guest, read the matching reference file:
 
 | The person wants | Read |
 | --- | --- |
@@ -315,6 +325,7 @@ import, sharing or a guest, read the matching reference file:
 | A database, a cache, file storage, email or AI | [references/addons.md](references/addons.md) |
 | The app to call an outside API | [references/outbound.md](references/outbound.md) |
 | A service such as Stripe, Mailgun or Slack to call the app (a webhook) | [references/webhooks.md](references/webhooks.md) |
+| Work that runs at a time, again and again: a daily report, a nightly clean-up, reminders every hour, a background job on a timer | [references/schedules.md](references/schedules.md). Never a timer library or a loop |
 | The data of a Lovable app | [references/import.md](references/import.md) |
 | Other people to use the app, or to help build it | [references/sharing.md](references/sharing.md) |
 | A person from outside the tenant to use the app | [references/guests.md](references/guests.md) |

@@ -27,7 +27,9 @@ A `must` rule: the app does not build, does not start, or is not safe. A
   raw TCP, UDP or gRPC from outside.
 - **AC-PROC-5.** A worker (a background process) gets no requests. It gets its
   work from an add-on, such as a queue in the cache or a table in the
-  database, or from a schedule in its own code.
+  database. When schedules are on for the tenant, work that runs at a time
+  is a schedule of the platform, not a timer in a worker (AC-SCHED-1, see
+  [schedules.md](schedules.md)).
 
 ## The image
 
@@ -109,6 +111,10 @@ these request headers, and a visitor cannot forge them:
 | `X-Apervia-App-Permissions` | The permissions of this app that the person has, comma-separated |
 | `X-Apervia-App-Roles` | The teams of the person that the app is published to, on the live environment only |
 
+A request of a scheduled run has no person. It has only `X-Apervia-Schedule`,
+`X-Apervia-Schedule-Run` and `X-Apervia-Schedule-Due` (see
+[Scheduled work](#scheduled-work)). A visitor cannot forge them either.
+
 - **AC-ID-1.** Trust these headers, and only these.
 - **AC-ID-2.** Identify a person by `X-Apervia-User-ID`, not by the email.
 - **AC-ID-3.** Decide what a person may do from `X-Apervia-App-Permissions`.
@@ -134,6 +140,28 @@ these request headers, and a visitor cannot forge them:
 - **AC-LIFE-4.** Stop cleanly on `SIGTERM`, in about 25 seconds. Start the
   program with `exec`, not inside `sh -c`.
 - **AC-LIFE-5.** An open stream or WebSocket keeps the environment awake.
+
+## Scheduled work
+
+These rules hold when schedules are on for the tenant. See
+[schedules.md](schedules.md) for the handlers and the commands.
+
+- **AC-SCHED-1.** Recurring work runs from a schedule of the platform, not
+  from a timer library, `setInterval` or a loop in the web process or a
+  worker. A timer keeps the environment awake all the time.
+- **AC-SCHED-2.** A handler of a schedule refuses a request without the
+  header `X-Apervia-Schedule`, with `404`. The check in the handler is the
+  one that holds, even though Apervia also refuses the path to people.
+- **AC-SCHED-3.** A run finishes its work before the handler answers or the
+  command exits. A `2xx` answer or exit `0` is a success.
+- **AC-SCHED-4.** A run ends inside its maximum duration (20 minutes by
+  default, 6 hours at most), and stops cleanly on `SIGTERM`.
+- **AC-SCHED-5.** A run of the `app` target starts a second copy of the app,
+  next to the web process. Start-up work, such as a migration, runs again:
+  make it safe to run twice, and at the same time.
+- **AC-SCHED-6.** A run is safe to skip and safe to repeat: no retry, no
+  catch-up. Use the due time (`X-Apervia-Schedule-Due` or
+  `APERVIA_SCHEDULE_DUE`) to make the work idempotent.
 
 ## Outside connections
 

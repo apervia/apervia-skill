@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/cron/digest", "schedule": "0 7 * * 1-5" },
+    { "path": "/api/cron/purge-drafts", "schedule": "30 2 * * *" }
+  ]
+}

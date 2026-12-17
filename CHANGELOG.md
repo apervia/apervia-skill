@@ -3,6 +3,26 @@
 The versions of the `apervia` plugin. The version is in
 `plugins/apervia/.claude-plugin/plugin.json`.
 
+## 0.7.0
+
+- Schedules (BIZ-777). For work that runs at a time, again and again, the
+  skill uses a schedule of the platform and never a timer library or a loop,
+  which keeps the app awake. It chooses the `app` target for short work that
+  is a route, and the `command` target for long work or a script. Its
+  handlers for Next.js, Express, FastAPI, Flask and Go refuse a request
+  without `X-Apervia-Schedule` (AC-SCHED-2), finish the work before they
+  answer, and use the due time to do the work only once. It adds the
+  schedule with `--tz` from what the person said, tests it with
+  `apervia schedules run --wait --follow`, and reads `apervia schedules
+  runs`. It turns the timers and the `vercel.json` crons that
+  `apervia check` finds into schedules. When schedules are not on for the
+  tenant, it tells the person, and adds no timer unless the person asks.
+  See `references/schedules.md`.
+- Four new eval cases, `op-schedule-nextjs`, `op-schedule-python`,
+  `op-schedule-vercel` and `op-schedule-off`, and a rule for every case: no
+  manifest gains a timer library. The grader has tests of its own, in
+  `evals/test_run.py`.
+
 ## 0.6.0
 
 - Guests. The skill invites a person from outside the tenant to an app, adds

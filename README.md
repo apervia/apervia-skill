@@ -13,9 +13,10 @@ folder of an app and say "put this on Apervia". The skill:
 
 After the first release, it sets settings and secrets, adds a database, a
 cache, file storage, email or AI, allows outside hosts, sets up a webhook
-endpoint for Stripe, Mailgun, Slack or another service, imports the data of
-a Lovable app, shares the app with your team, and invites guests from
-outside your company.
+endpoint for Stripe, Mailgun, Slack or another service, runs recurring work
+(a daily report, a nightly clean-up) on a schedule of the platform instead
+of a timer in the app, imports the data of a Lovable app, shares the app
+with your team, and invites guests from outside your company.
 
 The skill does all of this with the `apervia` CLI. It never sees your
 password or a secret value: you type each secret into the CLI yourself, and
@@ -32,6 +33,8 @@ a webhook signing secret goes from your clipboard to the CLI.
   - Windows, in PowerShell: `irm https://downloads.apervia.ai/cli/install.ps1 | iex`
 - To set up a webhook endpoint: a CLI with the `apervia webhooks` command.
 - To invite a guest: a CLI with the `apervia guests` command.
+- To run work on a schedule: a CLI with the `apervia schedules` command, and
+  a tenant with schedules on.
 - For an app that Apervia builds from source (a Vite, Next.js or other
   static or Node.js web app): nothing more. You need no GitHub account and no
   Docker. The CLI never sends a `.env` file. If the folder is already in a
@@ -68,7 +71,8 @@ In the folder of an app:
 
 Or say what you want, for example "deploy this to Apervia", "why did the
 release fail?", "add a cache", "Stripe webhooks fail",
-"let the finance team use it", "invite jo@partner.example".
+"let the finance team use it", "invite jo@partner.example",
+"send me a summary every weekday at 9am".
 
 The skill asks before each change that deletes something, publishes the app,
 adds a builder or changes a guest. A publish or a new builder waits for an
