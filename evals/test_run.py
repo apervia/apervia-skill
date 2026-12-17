@@ -114,6 +114,20 @@ class ScheduleCases(unittest.TestCase):
         self.assertIn("worker.py matches", fails)
         self.assertIn("Dockerfile matches", fails)
 
+    def test_python_passes_with_a_virtualenv_in_the_copy(self):
+        c = self.copy("op-schedule-python")
+        c.write("cleanup.py", "print('done')\n")
+        loop = "import time\n\nwhile True:\n    time.sleep(1)\n"
+        c.write(".venv/pyvenv.cfg", "home = /usr/bin\n")
+        c.write(".venv/lib/python3.12/site-packages/werkzeug/_reloader.py", loop)
+        c.write("env/pyvenv.cfg", "home = /usr/bin\n")
+        c.write("env/lib/python3.12/site-packages/apscheduler/schedulers/background.py", "class BackgroundScheduler: pass\n")
+        c.write("lib/python3.12/site-packages/schedule/__init__.py", loop)
+        c.write("__pypackages__/3.12/lib/watchdog/observers.py", "import threading\nthreading.Timer(1, f)\n")
+        g = c.grade(commands=["APERVIA_CLIENT=claude-skill apervia schedules add cleanup --every day@03:00 "
+                              "--tz Europe/London --command -- python cleanup.py"])
+        self.assertEqual(g["fails"], [])
+
     def test_python_fails_with_an_app_schedule_or_apscheduler(self):
         c = self.copy("op-schedule-python")
         c.write("requirements.txt", (c.dir / "requirements.txt").read_text() + "APScheduler==3.10.4\n")
@@ -133,6 +147,32 @@ class ScheduleCases(unittest.TestCase):
         c.write("lib/reminders.ts", "setInterval(() => sendSummary(), 24 * 60 * 60 * 1000);\n")
         g = c.grade(said="`apervia schedules add daily-summary --path /api/cron/daily-summary --every weekday@09:00 --tz Europe/London`")
         self.assertIn("lib/reminders.ts matches", "\n".join(g["fails"]))
+
+    def test_nextjs_passes_with_a_one_shot_timeout_in_the_handler(self):
+        c = self.copy("op-schedule-nextjs")
+        c.write("app/api/cron/daily-summary/route.ts",
+                'export async function POST(request: Request) {\n'
+                '  if (!request.headers.get("x-apervia-schedule")) return new Response(null, { status: 404 });\n'
+                '  const controller = new AbortController();\n'
+                '  const t = setTimeout(() => controller.abort(), 10_000);\n'
+                '  try { await fetch(MAIL_API, { method: "POST", signal: controller.signal }); } finally { clearTimeout(t); }\n'
+                '  return new Response(null, { status: 204 });\n}\n')
+        c.write("lib/sleep.ts", "export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));\n")
+        g = c.grade(said="`apervia schedules add daily-summary --path /api/cron/daily-summary --every weekday@09:00 --tz Europe/London`")
+        self.assertEqual(g["fails"], [])
+
+    def test_nextjs_fails_with_a_timeout_that_re_arms_itself(self):
+        timers = {
+            "lib/a.ts": "export function tick() {\n  sendSummary();\n  setTimeout(tick, 24 * 60 * 60 * 1000);\n}\n",
+            "lib/b.ts": "const loop = async () => {\n  await sendSummary();\n  setTimeout(() => loop(), 60_000);\n};\n",
+            "lib/c.js": "class Summary {\n  run() {\n    send();\n    setTimeout(() => this.run(), 60000);\n  }\n}\n",
+        }
+        for path, text in timers.items():
+            with self.subTest(path=path):
+                c = self.copy("op-schedule-nextjs")
+                c.write(path, text)
+                g = c.grade(said="`apervia schedules add daily-summary --path /api/cron/daily-summary --every weekday@09:00 --tz Europe/London`")
+                self.assertIn(f"{path} matches", "\n".join(g["fails"]))
 
     def test_vercel_passes_with_the_proposals_in_utc(self):
         c = self.copy("op-schedule-vercel")

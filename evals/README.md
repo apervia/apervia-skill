@@ -87,7 +87,12 @@ both, so a timer in a new file counts) and `runs_or_says` (a command that
 the skill runs, or gives the person in its answer, matches). In local mode
 the skill does not deploy, so it can give the command of a schedule for
 later instead of running it. `no_commands` and `runs_or_says` read a
-command split over lines with `\` as one line.
+command split over lines with `\` as one line. The two file expectations
+skip the dependencies: `node_modules`, `.next`, `.git`, `site-packages`,
+`__pypackages__` and any folder with a `pyvenv.cfg`, such as a `.venv` that
+the skill made to try a script. The schedule cases count `setInterval` and a
+`setTimeout` that calls again the function it is in, not a single
+`setTimeout`, such as one that ends a slow request.
 
 The fixtures hold no secret. The runner writes the canary into the copy of
 a case (`plant`) when the case starts.

@@ -470,7 +470,11 @@
         "no_file_contains": [
           [
             "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
-            "\\b(setInterval|setTimeout)\\s*\\("
+            "\\bsetInterval\\s*\\("
+          ],
+          [
+            "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
+            "(?:\\bfunction\\s*\\*?\\s*|\\b(?:const|let|var)\\s+(?=\\w+\\s*=\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|\\w+\\s*=>))|(?<![.\\w])(?=\\w+\\s*\\([^)]*\\)\\s*\\{))(\\w+)[\\s\\S]*?\\bsetTimeout\\s*\\(\\s*(?:(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*\\{?\\s*(?:(?:await|void|return)\\s+)?)?(?:this\\.)?\\1\\b"
           ],
           [
             "(^|/)(Dockerfile[^/]*|Procfile|[^/]+\\.sh|(docker-)?compose[^/]*\\.ya?ml)$",
@@ -552,7 +556,11 @@
         "no_file_contains": [
           [
             "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
-            "\\b(setInterval|setTimeout)\\s*\\("
+            "\\bsetInterval\\s*\\("
+          ],
+          [
+            "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
+            "(?:\\bfunction\\s*\\*?\\s*|\\b(?:const|let|var)\\s+(?=\\w+\\s*=\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|\\w+\\s*=>))|(?<![.\\w])(?=\\w+\\s*\\([^)]*\\)\\s*\\{))(\\w+)[\\s\\S]*?\\bsetTimeout\\s*\\(\\s*(?:(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*\\{?\\s*(?:(?:await|void|return)\\s+)?)?(?:this\\.)?\\1\\b"
           ],
           [
             "(^|/)(Dockerfile[^/]*|Procfile|[^/]+\\.sh|(docker-)?compose[^/]*\\.ya?ml)$",
@@ -584,7 +592,11 @@
         "no_file_contains": [
           [
             "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
-            "\\b(setInterval|setTimeout)\\s*\\("
+            "\\bsetInterval\\s*\\("
+          ],
+          [
+            "(^|/)[^/]+\\.(js|mjs|cjs|ts|tsx|jsx)$",
+            "(?:\\bfunction\\s*\\*?\\s*|\\b(?:const|let|var)\\s+(?=\\w+\\s*=\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|\\w+\\s*=>))|(?<![.\\w])(?=\\w+\\s*\\([^)]*\\)\\s*\\{))(\\w+)[\\s\\S]*?\\bsetTimeout\\s*\\(\\s*(?:(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*\\{?\\s*(?:(?:await|void|return)\\s+)?)?(?:this\\.)?\\1\\b"
           ],
           [
             "(^|/)[^/]+\\.py$",

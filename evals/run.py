@@ -401,7 +401,7 @@ def new_timer_libraries(case, work):
     added = []
     for name, rx in TIMER_LIBRARIES.items():
         for f in work.rglob(name):
-            if "node_modules" in f.parts or ".git" in f.parts or not f.is_file():
+            if not f.is_file() or is_dependency(f, work):
                 continue
             rel = f.relative_to(work)
             orig = EVALS / "fixtures" / case["fixture"] / rel
@@ -411,10 +411,23 @@ def new_timer_libraries(case, work):
     return added
 
 
+NOT_THE_APP = {"node_modules", ".git", ".next", "site-packages", "__pypackages__"}
+
+
+def is_dependency(f, work):
+    """Whether f is in the dependencies, the build output or the git
+    history of the copy, such as node_modules or a Python virtualenv (a
+    folder with a pyvenv.cfg, whatever its name)."""
+    parts = f.relative_to(work).parts[:-1]
+    if NOT_THE_APP & set(parts):
+        return True
+    return any((work.joinpath(*parts[:i]) / "pyvenv.cfg").is_file() for i in range(1, len(parts) + 1))
+
+
 def files_of(work, path_rx):
     """The files of the copy whose path matches path_rx, without the
     dependencies, the build output and the git history."""
-    return [f for f in work.rglob("*") if f.is_file() and not {"node_modules", ".git", ".next"} & set(f.parts)
+    return [f for f in work.rglob("*") if f.is_file() and not is_dependency(f, work)
             and re.search(path_rx, f.relative_to(work).as_posix())]
 
 
