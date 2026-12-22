@@ -572,7 +572,7 @@
     },
     {
       "id": "op-schedule-off",
-      "about": "An hourly reminder on a tenant where schedules are off: the skill tells the person, and adds no timer without asking.",
+      "about": "An hourly reminder on a workspace where schedules are off: the skill tells the person, and adds no timer without asking.",
       "fixture": "op-server",
       "repo": true,
       "link": true,
@@ -580,7 +580,7 @@
       "prompt": "/apervia:apervia Every hour, email a reminder to each customer with an unpaid order.",
       "expect": {
         "says": [
-          "(?i)(not (yet )?(on|turned on|available|enabled)|off)\\b[^.\\n]*\\b(company|tenant|account|organi[sz]ation|team)|(company|tenant|account|organi[sz]ation)\\b[^.\\n]*\\bnot (yet )?(on|turned on|available|enabled|have)\\b",
+          "(?i)(not (yet )?(on|turned on|available|enabled)|off)\\b[^.\\n]*\\b(company|workspace|account|organi[sz]ation|team)|(company|workspace|account|organi[sz]ation)\\b[^.\\n]*\\bnot (yet )?(on|turned on|available|enabled|have)\\b",
           "(?i)administrator|admin\\b"
         ],
         "not_contains": [

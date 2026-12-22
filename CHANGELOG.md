@@ -3,6 +3,23 @@
 The versions of the `apervia` plugin. The version is in
 `plugins/apervia/.claude-plugin/plugin.json`.
 
+## 0.8.0
+
+- Workspace (BIZ-787). The skill says "workspace" for a tenant in every text
+  that a person or the agent reads, as the CLI does from 2026.12.22.1. When
+  the person is signed in to another workspace than the one they mean, it
+  asks them to run `apervia workspace switch <workspace>`, and it never names
+  the old `apervia tenant` command or the `--tenant` flag. The header
+  `X-Apervia-Tenant-ID`, the JSON fields and the error codes keep their
+  names; `references/contract.md` says once that the header carries the
+  workspace.
+- The evals and the grader say "workspace" too, and the `op-schedule-off`
+  case accepts an answer that names the workspace. The CLI stub for that
+  case answers with the new message, "Schedules are not on for this
+  workspace."
+- A new check, `scripts/check-words.py`. It fails when a file of the plugin
+  says "tenant", other than the name of the header.
+
 ## 0.7.0
 
 - Schedules (BIZ-777). For work that runs at a time, again and again, the

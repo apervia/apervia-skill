@@ -33,10 +33,10 @@ the folder. For another one, add `--app <app> --env <env>`.
 - If the CLI does not know the command `schedules`, ask the person to run
   `! apervia cli update`, and try again.
 - If a command ends with the code `schedules_off` ("Schedules are not on for
-  this tenant."), the tenant does not have schedules yet. Tell the person in
-  plain words: "Apervia can run this on a schedule, but scheduled jobs are
-  not turned on for your company yet. An administrator of your Apervia
-  account can ask for them." Then stop, and wait for the person.
+  this workspace."), the workspace does not have schedules yet. Tell the
+  person in plain words: "Apervia can run this on a schedule, but scheduled
+  jobs are not turned on for your company yet. An administrator of your
+  Apervia account can ask for them." Then stop, and wait for the person.
 
 Do not fall back to a timer library, a loop or an outside cron service on
 your own. A timer keeps the app awake and costs runtime all day. Only when

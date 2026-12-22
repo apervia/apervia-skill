@@ -48,5 +48,5 @@ tries it again.
 
 The people who signed in to the old app are in the export, and the import
 keeps their accounts in the new Supabase. The CLI does not invite them to the
-tenant. To let them open the app, an administrator invites them in the
+workspace. To let them open the app, an administrator invites them in the
 console, and a builder shares the app with them ([sharing.md](sharing.md)).

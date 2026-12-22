@@ -3,13 +3,13 @@
 A new app is **private**: only its builders can open it. The person who made
 it is its owner, and always a builder.
 
-This page is about the people of the tenant. For a person from outside, for
+This page is about the people of the workspace. For a person from outside, for
 example a client, read [guests.md](guests.md).
 
 | The person wants | Command | Needs approval |
 | --- | --- | --- |
 | A team to use the app | `apervia share publish <team>` | Yes |
-| Every person of the tenant to use it | `apervia share publish everyone --confirm everyone` | Yes, also an administrator |
+| Every person of the workspace to use it | `apervia share publish everyone --confirm everyone` | Yes, also an administrator |
 | A person to help build it | `apervia share builders add <email>` | Yes |
 | A team to stop using it | `apervia share unpublish <team>` | No, at once |
 | Nobody else to use it | `apervia share private --confirm <app>` | No, at once |
@@ -28,7 +28,7 @@ person who decides.
 
 1. Ask the person before each request. Say who will get access, and to
    which environment (a team reaches the live environment only).
-2. For `everyone`, ask again, and say that every person of the tenant can
+2. For `everyone`, ask again, and say that every person of the workspace can
    then open the app.
 3. After the command, give the person the console link that it prints, and
    say that the change waits for an approver.

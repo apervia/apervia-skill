@@ -94,10 +94,14 @@ Do the steps in order. Tell the person in one line what each step does.
    `--upload`, ask the person to run `! apervia cli update`, and run the
    version again.
 3. Run `APERVIA_CLIENT=claude-skill apervia auth status --json`. If the
-   person is not signed in, ask for the address of their tenant (for example
-   `acme.apervia.example.com`), and ask them to run
+   person is not signed in, ask for the address of their workspace (for
+   example `acme.apervia.example.com`), and ask them to run
    `! APERVIA_CLIENT=claude-skill apervia auth login <address>`. The CLI shows
-   a code and opens a browser.
+   a code and opens a browser. If they are signed in to another workspace
+   than the one they mean, ask them to run
+   `! apervia workspace switch <workspace>`. `apervia workspace list` shows
+   the workspaces that they used. A CLI older than `2026.12.22.1` names these
+   commands differently: ask the person to run `! apervia cli update` first.
 4. Run `APERVIA_CLIENT=claude-skill apervia doctor --json`. Keep its
    `docker` part: `docker.available` says whether Docker runs on this
    computer, `docker.canBuild` whether it can build and send a `linux/amd64`
@@ -306,7 +310,7 @@ the host of the environment. Tell them that a new app is private: only its
 builders can open it. To let other people use it, read
 [references/sharing.md](references/sharing.md), or
 [references/guests.md](references/guests.md) for a person from outside the
-tenant.
+workspace.
 
 If step 2 found a webhook route, propose its webhook endpoint now, and ask.
 Follow [references/webhooks.md](references/webhooks.md).
@@ -328,5 +332,5 @@ schedule, a data import, sharing or a guest, read the matching reference file:
 | Work that runs at a time, again and again: a daily report, a nightly clean-up, reminders every hour, a background job on a timer | [references/schedules.md](references/schedules.md). Never a timer library or a loop |
 | The data of a Lovable app | [references/import.md](references/import.md) |
 | Other people to use the app, or to help build it | [references/sharing.md](references/sharing.md) |
-| A person from outside the tenant to use the app | [references/guests.md](references/guests.md) |
+| A person from outside the workspace to use the app | [references/guests.md](references/guests.md) |
 | To see what the app does | `apervia logs`, `apervia status` |

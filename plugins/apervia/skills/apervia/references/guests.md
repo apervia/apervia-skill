@@ -1,8 +1,8 @@
 # Guests
 
-A guest is a person from outside the tenant who uses one or more
+A guest is a person from outside the workspace who uses one or more
 environments of an app, for example a client or a contractor. A guest is
-never a member, a builder or an approver. To give a person of the tenant
+never a member, a builder or an approver. To give a person of the workspace
 access, use [sharing.md](sharing.md).
 
 | The person wants | Command | Needs approval |
@@ -82,8 +82,8 @@ which account they use. An administrator can still change the method.
 ## Approval
 
 Each invitation, and each new app or environment of a guest, is a **request**.
-Only an administrator of the tenant approves it, and only in the console. This
-is also true when the person is an administrator.
+Only an administrator of the workspace approves it, and only in the console.
+This is also true when the person is an administrator.
 
 1. After `invite` or `add-env`, read each item of `requests`. Give the person
    its `link`, and say that the guest has no access until an administrator
@@ -111,7 +111,7 @@ person both.
 | `active` | The guest accepted the invitation |
 
 `pending` in a guest is the list of the requests that wait. `--all` shows
-every guest of the tenant, and only an administrator can read it.
+every guest of the workspace, and only an administrator can read it.
 
 ## Remove a guest
 
@@ -129,7 +129,7 @@ the list to find them.
 
 | `code` | Do this |
 | --- | --- |
-| `already_member` | The person is in the tenant. Use [sharing.md](sharing.md) |
+| `already_member` | The person is in the workspace. Use [sharing.md](sharing.md) |
 | `guest_has_access` | Nothing to do. Say so |
 | `guest_method_conflict` | The guest has another method already, and only an administrator changes it. Tell the person which one, and ask before you run the command again with no `--method` |
 | `guest_directory_not_found` | Microsoft has no work or school account for this domain. Ask the person to choose `google` or `email` |

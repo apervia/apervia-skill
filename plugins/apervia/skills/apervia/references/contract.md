@@ -27,7 +27,7 @@ A `must` rule: the app does not build, does not start, or is not safe. A
   raw TCP, UDP or gRPC from outside.
 - **AC-PROC-5.** A worker (a background process) gets no requests. It gets its
   work from an add-on, such as a queue in the cache or a table in the
-  database. When schedules are on for the tenant, work that runs at a time
+  database. When schedules are on for the workspace, work that runs at a time
   is a schedule of the platform, not a timer in a worker (AC-SCHED-1, see
   [schedules.md](schedules.md)).
 
@@ -62,7 +62,7 @@ A `must` rule: the app does not build, does not start, or is not safe. A
   change (rotate) that secret, because the history of the repository still
   holds it.
 - **AC-BUILD-6.** An image app deploys an image by digest, from a registry
-  that the tenant can read.
+  that the workspace can read.
 - **AC-BUILD-7.** An image that the author builds is for `linux/amd64`
   (x86-64). Apervia does not run an `arm64` image. A computer with an ARM
   processor, such as a Mac with Apple silicon, builds `linux/arm64` by
@@ -105,7 +105,7 @@ these request headers, and a visitor cannot forge them:
 | --- | --- |
 | `X-Apervia-User-ID` | The person. It never changes |
 | `X-Apervia-User-Email` | The email, when there is one |
-| `X-Apervia-Tenant-ID` | The tenant |
+| `X-Apervia-Tenant-ID` | The workspace. The header keeps its old name, "tenant", but it carries the workspace |
 | `X-Apervia-Token-ID` | An identifier for a log line |
 | `X-Apervia-Env` | The environment |
 | `X-Apervia-App-Permissions` | The permissions of this app that the person has, comma-separated |
@@ -143,7 +143,7 @@ A request of a scheduled run has no person. It has only `X-Apervia-Schedule`,
 
 ## Scheduled work
 
-These rules hold when schedules are on for the tenant. See
+These rules hold when schedules are on for the workspace. See
 [schedules.md](schedules.md) for the handlers and the commands.
 
 - **AC-SCHED-1.** Recurring work runs from a schedule of the platform, not
@@ -184,7 +184,7 @@ These rules hold when schedules are on for the tenant. See
   with no change. Set no key or base URL in the code.
 - **AC-ADDON-4.** The email add-on gives SMTP settings under its alias. Do not
   require TLS or STARTTLS. Send from `<ALIAS>_FROM`, or another address on the
-  sending domain of the tenant.
+  sending domain of the workspace.
 - **AC-ADDON-5.** File storage: the browser uses `<ALIAS>_ENDPOINT`, the server
   uses `<ALIAS>_S3_ENDPOINT`, with path-style requests. The secret key is
   never a build variable.
