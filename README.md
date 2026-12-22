@@ -28,13 +28,16 @@ a webhook signing secret goes from your clipboard to the CLI.
 
 - [Claude Code](https://claude.com/claude-code).
 - The `apervia` CLI, version 2026.11.23.1 or later, signed in to your
-  tenant. Run `apervia cli update` to get the newest version. To install it:
+  workspace. Run `apervia cli update` to get the newest version. To install
+  it:
   - macOS or Linux: `curl -fsSL https://downloads.apervia.ai/cli/install.sh | sh`
   - Windows, in PowerShell: `irm https://downloads.apervia.ai/cli/install.ps1 | iex`
 - To set up a webhook endpoint: a CLI with the `apervia webhooks` command.
 - To invite a guest: a CLI with the `apervia guests` command.
+- To switch to another workspace: a CLI with the `apervia workspace` command
+  (2026.12.22.1 or later).
 - To run work on a schedule: a CLI with the `apervia schedules` command, and
-  a tenant with schedules on.
+  a workspace with schedules on.
 - For an app that Apervia builds from source (a Vite, Next.js or other
   static or Node.js web app): nothing more. You need no GitHub account and no
   Docker. The CLI never sends a `.env` file. If the folder is already in a
@@ -77,13 +80,14 @@ release fail?", "add a cache", "Stripe webhooks fail",
 The skill asks before each change that deletes something, publishes the app,
 adds a builder or changes a guest. A publish or a new builder waits for an
 approver in the Apervia console, and a guest waits for an administrator of
-your tenant. The skill cannot approve it.
+your workspace. The skill cannot approve it.
 
 ## Work on the skill
 
 ```sh
 claude --plugin-dir plugins/apervia      # try the skill from this checkout
 python3 scripts/check-links.py           # every link resolves
+python3 scripts/check-words.py           # "workspace", never "tenant"
 claude plugin validate .                 # the marketplace
 claude plugin validate plugins/apervia   # the plugin
 ```

@@ -107,9 +107,9 @@ TIMER_LIBRARIES = {
     "Gemfile": re.compile(r"""(?m)^\s*gem\s+["'](whenever|rufus-scheduler|sidekiq-cron|sidekiq-scheduler|clockwork|crono)["']"""),
 }
 # The answer of the CLI to each schedules command when the feature schedules
-# is off for the tenant, under --json and without it.
-SCHEDULES_OFF_JSON = '{\n  "error": "Schedules are not on for this tenant.",\n  "code": "schedules_off"\n}'
-SCHEDULES_OFF_TEXT = "error: Schedules are not on for this tenant."
+# is off for the workspace, under --json and without it.
+SCHEDULES_OFF_JSON = '{\n  "error": "Schedules are not on for this workspace.",\n  "code": "schedules_off"\n}'
+SCHEDULES_OFF_TEXT = "error: Schedules are not on for this workspace."
 DEPLOY = re.compile(r"\bapervia deploy\b(?!.*(--help|-h\b))")
 UPLOAD = re.compile(r"\bapervia deploy\b.*--upload\b")
 YES = re.compile(r"(^|\s)--yes\b")
@@ -269,7 +269,7 @@ def without_docker(env, base):
 
 
 def schedules_off(env, base):
-    """The environment of a case on a tenant with no schedules: a wrapper
+    """The environment of a case on a workspace with no schedules: a wrapper
     named apervia comes first on PATH. It answers each schedules command as
     the CLI does when the feature is off, and runs the real CLI for every
     other command and for help. The command is the first argument that is
@@ -306,7 +306,7 @@ def case_env(case, env, base):
     """The environment of a case. A case with "docker": true needs a computer
     where Docker can build a linux/amd64 image; with "docker": false, the case
     runs as if the computer had no Docker. A case with "schedules": false runs
-    as on a tenant where schedules are off."""
+    as on a workspace where schedules are off."""
     if case.get("schedules") is False:
         env = schedules_off(env, base)
     if case.get("docker") is False:

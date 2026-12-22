@@ -72,12 +72,12 @@ The AI add-on lets the app call OpenAI and Anthropic models with no key of
 its own (AC-ADDON-3, AC-NET-3).
 
 1. Run `APERVIA_CLIENT=claude-skill apervia addons ai --json`. It shows the
-   models of the tenant, and the budget. If the tenant has no provider key or
-   no budget, an administrator sets them in the console, in AI settings: tell
-   the person, and stop.
+   models of the workspace, and the budget. If the workspace has no provider
+   key or no budget, an administrator sets them in the console, in AI
+   settings: tell the person, and stop.
 2. Ask the person which models the app may use, and a monthly budget. Then:
    `APERVIA_CLIENT=claude-skill apervia addons attach ai --models <model>,<model> --budget <dollars> --json`.
-   The list and the budget can only narrow what the tenant allows.
+   The list and the budget can only narrow what the workspace allows.
 3. Remove every provider key, base URL and key setting from the code and the
    settings. The official SDKs read `OPENAI_API_KEY` and `OPENAI_BASE_URL`, or
    the Anthropic pair, with no change.

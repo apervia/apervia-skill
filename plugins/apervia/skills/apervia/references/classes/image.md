@@ -108,7 +108,7 @@ that a command prints.
 If the push fails, the JSON error has a `code`. Read
 [../failures.md](../failures.md#when-the-upload-or-the-push-fails).
 
-When the developer already publishes the image to a registry that the tenant
+When the developer already publishes the image to a registry that the workspace
 can read, deploy that image by digest instead:
 `APERVIA_CLIENT=claude-skill apervia deploy --image <registry>/<name>@sha256:<digest> --wait --timeout 9m --json`.
 That deploy does not check the platform, so tell the developer that the

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the grader of the evaluation set: the rules and expectations
-that need no Claude, no CLI sign-in and no tenant.
+that need no Claude, no CLI sign-in and no workspace.
 
     python3 -m unittest discover -s evals -p 'test_*.py'
 """
@@ -201,6 +201,11 @@ class ScheduleCases(unittest.TestCase):
                          "company yet. An administrator of your Apervia account can ask for them.")
         self.assertEqual(g["fails"], [])
 
+    def test_off_passes_when_the_skill_says_the_workspace(self):
+        c = self.copy("op-schedule-off")
+        g = c.grade(said="Scheduled jobs are not turned on for your workspace yet. An administrator can ask for them.")
+        self.assertEqual(g["fails"], [])
+
     def test_off_fails_with_a_timer_in_a_new_file(self):
         c = self.copy("op-schedule-off")
         c.write("reminders.js", "setInterval(sendReminders, 60 * 60 * 1000);\n")
@@ -245,7 +250,7 @@ class SchedulesOff(unittest.TestCase):
         self.assertEqual(json.loads(p.stdout)["code"], "schedules_off")
         p = apervia("schedules", "list")
         self.assertEqual(p.returncode, 1)
-        self.assertIn("Schedules are not on for this tenant.", p.stderr)
+        self.assertIn("Schedules are not on for this workspace.", p.stderr)
         p = apervia("schedules", "add", "x", "--command", "--", "node", "--json")
         self.assertEqual(p.stdout, "")
         p = apervia("--json", "schedules", "add", "x", "--command", "--", "python", "a.py")

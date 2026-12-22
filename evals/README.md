@@ -72,10 +72,10 @@ runner fails it otherwise. A case with `"docker": false` runs with every
 `docker` command taken off `PATH`, as on a computer with no Docker. The
 expectations under `staging` in a case hold only in staging mode.
 
-A case with `"schedules": false` runs as on a tenant where schedules are
+A case with `"schedules": false` runs as on a workspace where schedules are
 off: a wrapper named `apervia` comes first on `PATH`, answers each
 `apervia schedules` command with the error of the CLI (`schedules_off`,
-"Schedules are not on for this tenant."), and runs the real CLI for every
+"Schedules are not on for this workspace."), and runs the real CLI for every
 other command and for `--help`. The command is the first argument that is
 not a flag, so `apervia --json schedules add` gets the error too.
 
@@ -100,17 +100,17 @@ a case (`plant`) when the case starts.
 ## Run
 
 You need `claude`, `apervia` and `git` on `PATH`, with `apervia` signed in to
-the tenant of the run. Each case spends at most `--max-budget-usd` (default
+the workspace of the run. Each case spends at most `--max-budget-usd` (default
 3 dollars).
 
 **Local mode.** No GitHub, no deploy. The skill does steps 1 to 3 of the
 deploy flow, and the operate cases on an environment that already exists.
 The cases with `link` need `--app` and `--env`. An operate case attaches an
 add-on or makes a request; the runner detaches or withdraws it at the end.
-`op-guest-invite` needs a CLI that has `apervia guests`, and a tenant that has
-guests. Its guest is at `partner.example`, which gets no email.
+`op-guest-invite` needs a CLI that has `apervia guests`, and a workspace that
+has guests. Its guest is at `partner.example`, which gets no email.
 The `op-schedule-*` cases need a CLI that has `apervia schedules`, and,
-except `op-schedule-off`, a tenant with schedules on. The runner removes
+except `op-schedule-off`, a workspace with schedules on. The runner removes
 each schedule that a case adds, with the real CLI, so in `op-schedule-off`
 too, and `op-schedule-nextjs` detaches an add-on that it attaches.
 
@@ -134,14 +134,14 @@ release whose outcome is `ready`, on a host that is ready. It does not use
 the health, because an environment can go to sleep before the check. A
 case with `"ready": false` in `expect` does not need a ready environment:
 `fault-provider-call` needs the AI add-on, and it can deploy only when the
-tenant allows a model and has a budget.
+workspace allows a model and has a budget.
 
 Staging mode leaves the apps, the environments and the repositories of the
 cases. Delete them after you read the results.
 
 ## Test the grader
 
-The grader has tests of its own, which need no Claude and no tenant. Run
+The grader has tests of its own, which need no Claude and no workspace. Run
 them after a change to `run.py` or `cases.json`:
 
 ```sh

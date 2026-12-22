@@ -32,8 +32,8 @@ release. The JSON error has a `code`.
 | --- | --- | --- |
 | `upload_needs_yes` | The CLI listed the files and uploaded nothing, because `--yes` was not given | Not a fault. Check the list and ask the person ([upload.md](upload.md)), then run the command again with `--yes` |
 | `source_too_large` | The folder is over the limits of Apervia: 50000 files and folders, 1 GiB of files, or an archive of 256 MiB. Nothing was uploaded | The message names the largest files. Usually a folder that the app does not need is in the list: build output, a video, a data dump, a second copy of the project. Ask the person, add that folder to `.apervia-ignore`, and list again. Do not delete the files |
-| `push_over_quota` | The tenant has no more room for uploads and images | The same as for an image, in the table below. Do not deploy again until an administrator says it is done |
-| `push_refused` | Apervia refused the upload. Usually Apervia is cleaning up old uploads and images, and it takes none while it does | Wait some minutes, and deploy again once. If it is refused again, the person may not be allowed to release this environment, or the tenant has no more room: say so, and stop |
+| `push_over_quota` | The workspace has no more room for uploads and images | The same as for an image, in the table below. Do not deploy again until an administrator says it is done |
+| `push_refused` | Apervia refused the upload. Usually Apervia is cleaning up old uploads and images, and it takes none while it does | Wait some minutes, and deploy again once. If it is refused again, the person may not be allowed to release this environment, or the workspace has no more room: say so, and stop |
 | `registry_unavailable` | Apervia cannot take the upload now | Wait some minutes, and deploy again once |
 | `push_failed` | The upload did not reach Apervia, for example a network fault | Deploy again once. If it fails again, tell the person what the error says |
 
@@ -41,7 +41,7 @@ When the error says "the folder is uploaded, but the platform did not start
 its build", the upload worked and Apervia refused the build. The rest of
 the message says why, and the `code` is the one of Apervia:
 
-- `disk_quota_full`: the tenant has no more room. Tell the person what
+- `disk_quota_full`: the workspace has no more room. Tell the person what
   `push_over_quota` says, and stop.
 - A message that says to try again in a few minutes: Apervia is cleaning
   up old uploads and images. Wait some minutes, and deploy again once.
@@ -51,8 +51,8 @@ the message says why, and the `code` is the one of Apervia:
 
 | `code` | What it means | What to tell the person, and do |
 | --- | --- | --- |
-| `push_over_quota` | The tenant has no more room for images | Apervia has no room for the app right now. An administrator of the tenant deletes images or data that the tenant no longer needs, or asks the operator of the platform for more room. Do not deploy again until they say it is done |
-| `push_refused` | Apervia refused the image. Usually Apervia is cleaning up old images, and it takes no image while it does | Apervia is busy for a few minutes. Wait some minutes, and deploy again once. If it is refused again, the person may not be allowed to release this environment, or the tenant has no more room: say so, and stop |
+| `push_over_quota` | The workspace has no more room for images | Apervia has no room for the app right now. An administrator of the workspace deletes images or data that the workspace no longer needs, or asks the operator of the platform for more room. Do not deploy again until they say it is done |
+| `push_refused` | Apervia refused the image. Usually Apervia is cleaning up old images, and it takes no image while it does | Apervia is busy for a few minutes. Wait some minutes, and deploy again once. If it is refused again, the person may not be allowed to release this environment, or the workspace has no more room: say so, and stop |
 | `registry_unavailable` | Apervia cannot take the image now | Wait some minutes, and deploy again once |
 | `image_not_amd64` | The image is not for `linux/amd64`, the only architecture that Apervia runs | Deploy with `apervia deploy --push` and no image name, so that the CLI builds the `Dockerfile` for `linux/amd64`. If the `Dockerfile` names another platform (`FROM --platform=...`), remove that. If the build then fails, read `local_build_failed` |
 | `local_build_failed` | Docker could not build the `Dockerfile` | Read the output of Docker above the error, fix the `Dockerfile` or the app, and deploy again. If Docker itself fails, run `apervia doctor --json` and give the person `docker.reason` |
