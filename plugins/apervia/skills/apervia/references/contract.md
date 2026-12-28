@@ -140,6 +140,13 @@ A request of a scheduled run has no person. It has only `X-Apervia-Schedule`,
 - **AC-LIFE-4.** Stop cleanly on `SIGTERM`, in about 25 seconds. Start the
   program with `exec`, not inside `sh -c`.
 - **AC-LIFE-5.** An open stream or WebSocket keeps the environment awake.
+- **AC-LIFE-6.** A release command exits `0` when it succeeds, and is safe to
+  run again after a failure. It runs before a release takes traffic. Use it
+  for a database migration, and do not migrate in the start-up code of the
+  web process. It ends inside its timeout: 10 minutes by default, 30 minutes
+  at most. A change to the database must work with the code of the release
+  before, and a rollback does not undo it (see
+  [addons.md](addons.md#database-migrations)).
 
 ## Scheduled work
 
@@ -157,8 +164,9 @@ These rules hold when schedules are on for the workspace. See
 - **AC-SCHED-4.** A run ends inside its maximum duration (20 minutes by
   default, 6 hours at most), and stops cleanly on `SIGTERM`.
 - **AC-SCHED-5.** A run of the `app` target starts a second copy of the app,
-  next to the web process. Start-up work, such as a migration, runs again:
-  make it safe to run twice, and at the same time.
+  next to the web process. Start-up work, such as a seed, runs again: make
+  it safe to run twice, and at the same time. A migration is not start-up
+  work: it goes in the release command (AC-LIFE-6).
 - **AC-SCHED-6.** A run is safe to skip and safe to repeat: no retry, no
   catch-up. Use the due time (`X-Apervia-Schedule-Due` or
   `APERVIA_SCHEDULE_DUE`) to make the work idempotent.

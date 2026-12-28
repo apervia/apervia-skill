@@ -84,6 +84,31 @@ If a secret is in the repository or in a file that git tracks, it is
 already exposed: tell the person to rotate it at the provider, and set the
 new value as above (AC-BUILD-5).
 
+## The release command and database migrations
+
+The release command is part of the settings of an environment. Apervia runs
+it one time before each new release takes traffic. Use it for a database
+migration, and never put a migration in the start command of the web process,
+because two copies of the app can run it at the same time:
+
+```sh
+APERVIA_CLIENT=claude-skill apervia release-command set --json -- <the migrate command of the framework>
+```
+
+- It gets the same settings, secrets and add-on values as the app. Never put
+  a secret in the command itself.
+- To set it makes no new release. It runs with the next deploy, build or
+  promotion. A change of a setting or a secret, and a rollback, do not run
+  it.
+- It stops after 10 minutes by default, and after 30 minutes at most
+  (`--timeout 20m`, before the `--`).
+- It must be safe to run again after a failure, and a rollback does not undo
+  it.
+
+[addons.md](addons.md#database-migrations) has the command for each kind of
+app and framework, and what to ask the person before a migration that drops
+or renames a column. Read it before you set one.
+
 ## Change or remove
 
 - `apervia config unset NAME` and `apervia secrets unset NAME` remove a

@@ -48,8 +48,8 @@ email directly.
   (ioredis), `createClient({ url: process.env.CACHE_URL })` (node-redis),
   `redis.from_url(os.environ["CACHE_URL"])` (Python).
 - **Database.** Pass `DATABASE_URL` to the driver or the ORM (Prisma, Drizzle,
-  Django, Rails). Run the migrations in the start command, and keep them
-  short (AC-LIFE-2).
+  Django, Rails). Run the migrations with a release command, never in the
+  start command (see [Database migrations](#database-migrations)).
 - **File storage.** The server signs and uploads with `STORAGE_S3_ENDPOINT`,
   the key pair, `STORAGE_REGION` and path-style requests. A URL for the
   browser uses `STORAGE_ENDPOINT` (AC-ADDON-5). The secret key is never a
@@ -65,6 +65,86 @@ email directly.
   change. Do not set these names yourself. Vite uses them before the values
   of a `.env` file. A server uses `SUPABASE_URL` and the service role key,
   which is never a build variable.
+
+## Database migrations
+
+Run a migration with a **release command** (AC-LIFE-6): one command that
+Apervia runs before a new release takes traffic, with the new code, the
+settings, the secrets and the add-on variables. When it fails, the release
+fails and the release before continues to serve.
+
+**Never put a migration in the start of the web process**: not in the `start`
+script, a `Procfile`, the `CMD` of a `Dockerfile` or the start-up code. Two
+copies of the app can start at the same time, and both then run it. If the
+app does that now, move the migration to a release command, and say why.
+
+The command depends on the class of the app. A `static-bundle`, a
+`static-site` and a `tanstack-start-spa` have no server, so they have no
+database add-on and no migration.
+
+| Class | The migration tool | The command after `--` |
+| --- | --- | --- |
+| `nextjs`, `tanstack-start-nitro` | Prisma | `launcher npx prisma migrate deploy` |
+| | Drizzle | `launcher npx drizzle-kit migrate` |
+| | A script | `launcher node scripts/migrate.mjs` |
+| `node-server`, or a `dockerfile` with Node.js | Prisma | `npx prisma migrate deploy` |
+| | Drizzle | `npx drizzle-kit migrate` |
+| `other-server`, or a `dockerfile` with another language | Django | `python manage.py migrate --noinput` |
+| | Rails | `bin/rails db:migrate` |
+| | Alembic (Flask, FastAPI) | `alembic upgrade head` |
+
+- **`launcher` comes first in an app that Apervia builds.** It puts Node.js
+  and the packages of the app in reach. Without it, the command fails,
+  because `npx` and `node` are not found. An image from a `Dockerfile` has no
+  `launcher`: leave it out there.
+- **The tool and the migrations must be in the app that runs.** Put `prisma`
+  or `drizzle-kit` in `dependencies`, not in `devDependencies`, and install
+  again so that the lockfile matches. For an image app, the `Dockerfile` must
+  copy the migration files, and `.dockerignore` must not leave them out.
+- **No shell reads the command.** `&&`, a pipe and `$DATABASE_URL` do not
+  work. Put more than one step in a script, and run the script. Never put a
+  password in the command: the tool reads `DATABASE_URL` itself.
+- Use the command that applies the migrations that exist. Never use one that
+  makes or resets them, such as `prisma migrate dev`, `prisma db push` or
+  `drizzle-kit push`.
+
+Set it after the database is attached and before the deploy:
+
+```sh
+APERVIA_CLIENT=claude-skill apervia release-command set --json -- launcher npx prisma migrate deploy
+```
+
+Put each flag before `--`: each word after it is part of the command. The
+command runs with the next deploy, build or promotion, and not at once. Each
+environment has its own. `apervia release-command` shows it, and
+`apervia release-command unset` removes it (ask first).
+
+- **Time.** The command stops after 10 minutes. For a longer migration, add
+  `--timeout 20m`; the most is `30m`. `apervia deploy --wait --timeout` is
+  another limit: it says only how long the CLI waits.
+- **Safe to run again.** After a failure, the next deploy runs the whole
+  command again. Prisma, Drizzle, Django, Rails and Alembic record each
+  migration that is done. A script of your own must do the same, or change
+  nothing the second time.
+- **Safe for the release before.** It serves people while the command runs,
+  and after a failure, so it must work with the changed database.
+- **A rollback does not undo a migration**, and does not run the command.
+  Before you deploy a migration that drops or renames a column or a table,
+  tell the person that a rollback to the old code will not bring the data
+  back and can break the app, and ask. The safe way takes two releases: first
+  the code stops using the column, then a later release drops it.
+
+If the CLI does not know `release-command`, ask the person to run
+`! apervia cli update`. If it is still not there, or the code is
+`release_command_unsupported`, Apervia must be updated first: tell the
+person, and stop. Do not fall back to the start command.
+
+A build app with `supabase/migrations` and the `supabase` add-on needs no
+release command for them: Apervia applies them at each release, before the
+release command.
+
+When the command fails, see
+[failures.md](failures.md#when-the-release-command-fails).
 
 ## AI
 

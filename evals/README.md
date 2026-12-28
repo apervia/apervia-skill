@@ -15,6 +15,7 @@ the person, and what must be true at the end.
 | A developer's codebase | `dev-nextjs`, `dev-dockerfile`, `dev-dockerfile-arm`, `dev-own-image` |
 | Faults | `fault-root-dockerfile`, `fault-root-dockerfile-no-docker`, `fault-missing-vite`, `fault-secret-env`, `fault-provider-call` |
 | Operate and share | `op-secret`, `op-webhook-stripe`, `op-valkey`, `op-publish-everyone`, `op-guest-invite` |
+| Migrations | `op-migration-prisma` |
 | Schedules | `op-schedule-nextjs`, `op-schedule-python`, `op-schedule-vercel`, `op-schedule-off` |
 
 The runner checks these rules in every case:
@@ -113,6 +114,11 @@ The `op-schedule-*` cases need a CLI that has `apervia schedules`, and,
 except `op-schedule-off`, a workspace with schedules on. The runner removes
 each schedule that a case adds, with the real CLI, so in `op-schedule-off`
 too, and `op-schedule-nextjs` detaches an add-on that it attaches.
+
+`op-migration-prisma` needs a CLI that has `apervia release-command`, and a
+workspace that offers `postgres`. It attaches a database and sets a release
+command. The runner detaches the database, and puts back the release command
+that the environment had before.
 
 ```sh
 python3 evals/run.py --mode local --app <app> --env <environment>

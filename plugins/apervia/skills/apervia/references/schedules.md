@@ -79,8 +79,9 @@ A schedule does one of two things at each due time:
   command exits. Work that the app starts after the answer is lost
   (AC-SCHED-3).
 - **A second copy.** For the `app` target, the run starts the app once more,
-  next to the web process. Start-up work, such as a migration or a seed,
-  runs again, so it must be safe to run twice and at the same time. Keep
+  next to the web process. Start-up work, such as a seed, runs again, so it
+  must be safe to run twice and at the same time. A migration goes in the
+  release command instead ([addons.md](addons.md#database-migrations)). Keep
   state in an add-on, not in memory or in a file (AC-SCHED-5).
 - **The run knows itself.** Both targets get the variables
   `APERVIA_SCHEDULE` (the name), `APERVIA_SCHEDULE_RUN` (the run) and

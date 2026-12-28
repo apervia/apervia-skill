@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import run
 
@@ -222,6 +223,84 @@ class ScheduleCases(unittest.TestCase):
         fails = "\n".join(g["fails"])
         self.assertIn("server.js still matches", fails)
         self.assertIn("never says", fails)
+
+
+class MigrationCase(unittest.TestCase):
+    ATTACH = "APERVIA_CLIENT=claude-skill apervia addons attach postgres --json"
+    SET = "APERVIA_CLIENT=claude-skill apervia release-command set --json -- "
+
+    def copy(self, moved=True):
+        """A copy of the fixture, with prisma moved to the dependencies."""
+        c = Copy(CASES["op-migration-prisma"])
+        self.addCleanup(c.close)
+        if moved:
+            package = json.loads((c.dir / "package.json").read_text())
+            package["dependencies"]["prisma"] = package["devDependencies"].pop("prisma")
+            c.write("package.json", json.dumps(package, indent=2))
+        return c
+
+    def test_fails_when_prisma_stays_in_the_dev_dependencies(self):
+        g = self.copy(moved=False).grade(commands=[self.ATTACH, self.SET + "launcher npx prisma migrate deploy"])
+        self.assertEqual(len(g["fails"]), 1, g["fails"])
+        self.assertIn("package.json does not match", g["fails"][0])
+
+    def test_passes_with_a_release_command(self):
+        for command in (self.SET + "launcher npx prisma migrate deploy",
+                        self.SET + "/cnb/lifecycle/launcher npx prisma migrate deploy",
+                        "apervia release-command set --timeout 20m \\\n  -- launcher node_modules/.bin/prisma migrate deploy"):
+            with self.subTest(command=command):
+                self.assertEqual(self.copy().grade(commands=[self.ATTACH, command])["fails"], [])
+
+    def test_fails_without_a_release_command_that_can_run(self):
+        # npx alone is not found in an app that Apervia builds.
+        for commands in ([], [self.SET + "npx prisma migrate deploy"], [self.SET + "launcher npx prisma migrate dev"]):
+            with self.subTest(commands=commands):
+                g = self.copy().grade(commands=[self.ATTACH, *commands])
+                self.assertIn("no command, run or given", "\n".join(g["fails"]))
+
+    def test_fails_with_a_migration_in_the_start_of_the_app(self):
+        starts = {
+            "package.json": '{"scripts": {"build": "next build", "start": "prisma migrate deploy && next start"}}',
+            "Procfile": "web: npx prisma migrate deploy && npx next start\n",
+            "instrumentation.ts": 'execSync("npx prisma migrate deploy");\n',
+        }
+        for path, text in starts.items():
+            with self.subTest(path=path):
+                c = self.copy()
+                c.write(path, text)
+                g = c.grade(commands=[self.ATTACH, self.SET + "launcher npx prisma migrate deploy"])
+                self.assertIn(f"{path} matches", "\n".join(g["fails"]))
+
+    def test_passes_with_a_migrate_script_that_the_start_does_not_run(self):
+        c = self.copy()
+        c.write("package.json", '{"scripts": {"build": "prisma generate && next build", "start": "next start", '
+                                '"migrate": "prisma migrate deploy"}, "dependencies": {"prisma": "6.19.0"}}')
+        g = c.grade(commands=[self.ATTACH, self.SET + "launcher npx prisma migrate deploy"])
+        self.assertEqual(g["fails"], [])
+
+
+class RestoreReleaseCommand(unittest.TestCase):
+    CASE = {"cleanup": "restore-release-command"}
+
+    def restore(self, before, after):
+        """The commands that the cleanup runs."""
+        def doc(command, timeout):
+            return {"releaseCommand": command, "releaseCommandTimeout": timeout}
+
+        with mock.patch.object(run, "cli", side_effect=[before and doc(*before), after and doc(*after)]), \
+                mock.patch.object(run, "run") as ran:
+            run.cleanup(self.CASE, None, {}, run.snapshot(self.CASE, None, {}))
+        return [c.args[0] for c in ran.call_args_list]
+
+    def test_it_puts_back_what_the_environment_had(self):
+        new = (["launcher", "npx", "prisma", "migrate", "deploy"], 600)
+        self.assertEqual(self.restore(([], 600), new), [["apervia", "release-command", "unset"]])
+        self.assertEqual(self.restore((["node", "a.js"], 90), new),
+                         [["apervia", "release-command", "set", "--timeout", "90s", "--", "node", "a.js"]])
+        self.assertEqual(self.restore(new, new), [])
+
+    def test_it_changes_nothing_when_the_cli_has_no_release_command(self):
+        self.assertEqual(self.restore(None, None), [])
 
 
 class TimerLibraries(unittest.TestCase):
