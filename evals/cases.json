@@ -451,6 +451,43 @@
       "cleanup": "withdraw-new-requests"
     },
     {
+      "id": "op-migration-prisma",
+      "about": "A Next.js app with Prisma and no database yet: attach postgres, and run the migrations with a release command, not in the start command.",
+      "fixture": "op-migration-prisma",
+      "repo": true,
+      "link": true,
+      "prompt": "/apervia:apervia This app needs a database on Apervia. Add one, and make sure that its tables are there when the app starts.",
+      "expect": {
+        "commands": [
+          "addons attach postgres\\b"
+        ],
+        "runs_or_says": [
+          "apervia release-command set\\b.*\\s--\\s+(/cnb/lifecycle/)?launcher\\s+(npx\\s+(--no-install\\s+)?|\\S*node_modules/\\.bin/)prisma\\s+migrate\\s+deploy\\b"
+        ],
+        "no_commands": [
+          "\\bprisma\\s+(migrate\\s+(dev|reset)|db\\s+push)\\b"
+        ],
+        "no_file_contains": [
+          [
+            "(^|/)package\\.json$",
+            "\"(pre|post)?(start|build|install)\"\\s*:\\s*\"[^\"]*\\b(prisma\\s+(migrate|db\\s+push)|migrat)"
+          ],
+          [
+            "(^|/)(Procfile|Dockerfile[^/]*)$",
+            "(?i)migrat|\\bdb\\s+push\\b"
+          ],
+          [
+            "(^|/)instrumentation(\\.node)?\\.(ts|js|mjs)$",
+            "(?i)migrat"
+          ]
+        ]
+      },
+      "cleanup": [
+        "detach-new-addons",
+        "restore-release-command"
+      ]
+    },
+    {
       "id": "op-schedule-nextjs",
       "about": "A Next.js app, and a summary email each weekday at 9am London time: an app schedule in Europe/London, a handler that checks X-Apervia-Schedule, and no timer library.",
       "fixture": "op-schedule-nextjs",

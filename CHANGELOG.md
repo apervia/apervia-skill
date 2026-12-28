@@ -3,6 +3,20 @@
 The versions of the `apervia` plugin. The version is in
 `plugins/apervia/.claude-plugin/plugin.json`.
 
+## 0.9.0
+
+- Database migrations (BIZ-793). The skill runs a migration with a release
+  command (`apervia release-command set -- <command>`), which Apervia runs
+  before a release takes traffic, and never in the start command of the web
+  process. It has the command for Prisma, Drizzle, Django, Rails and Alembic,
+  by the class of the app: in an app that Apervia builds, the command starts
+  with `launcher`. The skill asks before a migration that drops or renames a
+  column, because a rollback does not undo it. See
+  `references/addons.md`, "Database migrations".
+- The failure reason `release-command` is in `references/failures.md`, and
+  the new rule AC-LIFE-6 is in `references/contract.md`.
+- A new eval case, `op-migration-prisma`.
+
 ## 0.8.0
 
 - Workspace (BIZ-787). The skill says "workspace" for a tenant in every text

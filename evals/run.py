@@ -359,6 +359,15 @@ def schedule_names(work, env):
     return {s.get("name") for s in items or [] if isinstance(s, dict)}
 
 
+def release_command(work, env):
+    """The release command of the environment and its timeout in seconds, or
+    None when the CLI cannot read them."""
+    doc = cli(["release-command"], work, env)
+    if not isinstance(doc, dict) or "releaseCommand" not in doc:
+        return None
+    return doc["releaseCommand"] or [], doc.get("releaseCommandTimeout") or 0
+
+
 def snapshot(case, work, env):
     kinds = cleanups(case)
     if not kinds:
@@ -370,6 +379,8 @@ def snapshot(case, work, env):
         before["requests"] = {r.get("id") for r in (cli(["requests", "list", "--state", "pending"], work, env) or [])}
     if "remove-new-schedules" in kinds:
         before["schedules"] = schedule_names(work, env)
+    if "restore-release-command" in kinds:
+        before["release_command"] = release_command(work, env)
     return before
 
 
@@ -392,6 +403,16 @@ def cleanup(case, work, env, before):
             if name:
                 run(["apervia", "schedules", "remove", name, "--yes"], work, env)
                 done.append(f"removed schedule {name}")
+    if "restore-release-command" in kinds:
+        old, now = before["release_command"], release_command(work, env)
+        if old is not None and now is not None and now != old:
+            command, timeout = old
+            if command:
+                limit = ["--timeout", f"{timeout}s"] if timeout else []
+                run(["apervia", "release-command", "set", *limit, "--", *command], work, env)
+            else:
+                run(["apervia", "release-command", "unset"], work, env)
+            done.append("restored the release command")
     return done
 
 

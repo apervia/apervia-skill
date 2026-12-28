@@ -36,6 +36,8 @@ a webhook signing secret goes from your clipboard to the CLI.
 - To invite a guest: a CLI with the `apervia guests` command.
 - To switch to another workspace: a CLI with the `apervia workspace` command
   (2026.12.22.1 or later).
+- To run a database migration before a release: a CLI with the
+  `apervia release-command` command.
 - To run work on a schedule: a CLI with the `apervia schedules` command, and
   a workspace with schedules on.
 - For an app that Apervia builds from source (a Vite, Next.js or other

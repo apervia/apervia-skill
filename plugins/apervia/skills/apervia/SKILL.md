@@ -252,6 +252,10 @@ For a build app:
 
 For an image app, set the runtime settings and secrets that the app reads.
 
+If the app migrates a database (Prisma, Drizzle, Django, Rails and the like),
+set a release command before the deploy, and never migrate in the start
+command: see [references/addons.md](references/addons.md#database-migrations).
+
 ### 7. Deploy
 
 For a build app with the upload, follow
