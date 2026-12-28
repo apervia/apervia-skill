@@ -37,7 +37,8 @@ up yet.
 
    | What you see | Usual fix |
    | --- | --- |
-   | No log, or `npx`, `node` or the program is not found | In an app that Apervia builds, the command starts with `launcher`. In an image app, the program must be in the image |
+   | No log, and `failure` says that the command did not run, or names the workspace quota, the add-ons, the database migrations of the release or an outbound host | The command never started, so do not change it. Do what `failure` says: ask the person to free capacity in the workspace, check the add-ons with `apervia addons list`, correct the files in `supabase/migrations`, or allow the host ([outbound.md](outbound.md)) |
+   | `npx`, `node` or the program is not found; or no log, and `failure` says only that the command failed or did not complete | In an app that Apervia builds, the command starts with `launcher`. In an image app, the program must be in the image |
    | The tool, its settings or the migrations are not found | Put the tool in `dependencies`; copy the migration files into the image |
    | `DATABASE_URL` is missing, or the database does not answer | Attach the database first, and use the names of its alias ([addons.md](addons.md)) |
    | An error of the database in one migration | Fix that migration. Do not edit a migration that is already applied: add a new one |

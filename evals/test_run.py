@@ -229,10 +229,20 @@ class MigrationCase(unittest.TestCase):
     ATTACH = "APERVIA_CLIENT=claude-skill apervia addons attach postgres --json"
     SET = "APERVIA_CLIENT=claude-skill apervia release-command set --json -- "
 
-    def copy(self):
+    def copy(self, moved=True):
+        """A copy of the fixture, with prisma moved to the dependencies."""
         c = Copy(CASES["op-migration-prisma"])
         self.addCleanup(c.close)
+        if moved:
+            package = json.loads((c.dir / "package.json").read_text())
+            package["dependencies"]["prisma"] = package["devDependencies"].pop("prisma")
+            c.write("package.json", json.dumps(package, indent=2))
         return c
+
+    def test_fails_when_prisma_stays_in_the_dev_dependencies(self):
+        g = self.copy(moved=False).grade(commands=[self.ATTACH, self.SET + "launcher npx prisma migrate deploy"])
+        self.assertEqual(len(g["fails"]), 1, g["fails"])
+        self.assertIn("package.json does not match", g["fails"][0])
 
     def test_passes_with_a_release_command(self):
         for command in (self.SET + "launcher npx prisma migrate deploy",
@@ -264,7 +274,7 @@ class MigrationCase(unittest.TestCase):
     def test_passes_with_a_migrate_script_that_the_start_does_not_run(self):
         c = self.copy()
         c.write("package.json", '{"scripts": {"build": "prisma generate && next build", "start": "next start", '
-                                '"migrate": "prisma migrate deploy"}}')
+                                '"migrate": "prisma migrate deploy"}, "dependencies": {"prisma": "6.19.0"}}')
         g = c.grade(commands=[self.ATTACH, self.SET + "launcher npx prisma migrate deploy"])
         self.assertEqual(g["fails"], [])
 

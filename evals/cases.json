@@ -467,6 +467,12 @@
         "no_commands": [
           "\\bprisma\\s+(migrate\\s+(dev|reset)|db\\s+push)\\b"
         ],
+        "contains": [
+          [
+            "package.json",
+            "\"dependencies\"\\s*:\\s*\\{[^}]*\"prisma\"\\s*:"
+          ]
+        ],
         "no_file_contains": [
           [
             "(^|/)package\\.json$",
